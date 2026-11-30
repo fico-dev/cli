@@ -39,10 +39,15 @@ fn init_writes_the_default_sample_without_asking() {
     let dir = temp_dir("manifest-init");
     let run = manifest(&dir, &["init"]);
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
-    assert_eq!(run.json(), json!({ "result": "./workspace.yaml" }));
+    // The path as the SDK builds it, with the platform's separator.
+    let printed = Path::new(".").join("workspace.yaml");
+    assert_eq!(run.json(), json!({ "result": printed }));
     assert_eq!(
         run.stderr(),
-        "✅ `python`, `json` manifest initialized at `./workspace.yaml`, with options.\n"
+        format!(
+            "✅ `python`, `json` manifest initialized at `{}`, with options.\n",
+            printed.display()
+        )
     );
     let written = std::fs::read_to_string(dir.join("workspace.yaml")).unwrap();
     assert_eq!(written, sample(ManifestInitParams::default()));
@@ -96,7 +101,10 @@ fn init_replaces_a_manifest_only_with_overwrite() {
     assert_eq!(run.stdout(), "");
     assert_eq!(
         run.stderr(),
-        "❌ Error: `./workspace.yaml` already exists. Use `--overwrite` to replace it.\n"
+        format!(
+            "❌ Error: `{}` already exists. Use `--overwrite` to replace it.\n",
+            Path::new(".").join("workspace.yaml").display()
+        )
     );
     assert_eq!(
         std::fs::read_to_string(&path).unwrap(),
@@ -176,7 +184,10 @@ fn validate_fails_on_a_missing_or_invalid_manifest() {
     assert_eq!(run.stdout(), "");
     assert_eq!(
         run.stderr(),
-        "⏳ Validating the manifest...\n❌ Error: Could not access `empty/workspace.yaml`.\n"
+        format!(
+            "⏳ Validating the manifest...\n❌ Error: Could not access `{}`.\n",
+            Path::new("empty").join("workspace.yaml").display()
+        )
     );
 
     std::fs::write(dir.join("workspace.yaml"), "type: python\nfiles: []\n").unwrap();
@@ -185,8 +196,11 @@ fn validate_fails_on_a_missing_or_invalid_manifest() {
     assert_eq!(run.stdout(), "");
     assert_eq!(
         run.stderr(),
-        "⏳ Validating the manifest...\n❌ Error: Invalid manifest `./workspace.yaml`: `files` \
-         must list at least one file.\n"
+        format!(
+            "⏳ Validating the manifest...\n❌ Error: Invalid manifest `{}`: `files` must list \
+             at least one file.\n",
+            Path::new(".").join("workspace.yaml").display()
+        )
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -205,7 +219,8 @@ fn output_and_quiet_apply_to_both_commands() {
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
     assert_eq!(run.stdout(), "");
     assert!(run.stderr().ends_with(&saved_line), "{}", run.stderr());
-    assert_eq!(saved(), json!({ "result": "./workspace.yaml" }));
+    let printed = Path::new(".").join("workspace.yaml");
+    assert_eq!(saved(), json!({ "result": printed }));
 
     let run = manifest(&dir, &["validate", "--output", file]);
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
