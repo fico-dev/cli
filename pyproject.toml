@@ -1,0 +1,52 @@
+# The `fico-cli` package on PyPI, so that `uv tool install fico-cli` installs
+# `fico`. maturin builds one wheel per platform, holding only the `fico`
+# binary, and takes the version from Cargo.toml. The dependency groups hold
+# the Python tools for developing and releasing the CLI.
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "fico-cli"
+dynamic = ["version"]
+description = "Official CLI for the FICO® platform."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "FICO" }]
+keywords = ["fico", "cli"]
+requires-python = ">=3.11"
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Rust",
+]
+
+[project.urls]
+Repository = "https://github.com/fico-dev/cli"
+
+[tool.maturin]
+bindings = "bin"
+
+[dependency-groups]
+dev = [
+    "pre-commit==4.6.0",
+    "zizmor==1.33.1",
+]
+# The release workflow's builds: maturin builds the wheels, and on Linux links
+# with zig against the oldest glibc that install.sh expects. Not in
+# `default-groups`, so `just setup` doesn't install it.
+release = [
+    "maturin==1.16.0",
+    "ziglang==0.17.1",
+]
+
+[tool.uv]
+# `uv sync` installs the groups, but doesn't build the CLI into the venv.
+package = false
+default-groups = ["dev"]
+
+# The project's `requires-python` is for the wheels; the tools run on the
+# Python in .python-version.
+[tool.uv.dependency-groups]
+dev = { requires-python = "==3.13.*" }
+release = { requires-python = "==3.13.*" }
