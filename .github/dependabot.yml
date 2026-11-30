@@ -1,0 +1,27 @@
+# Opens weekly PRs that update the pinned GitHub Actions (their commit SHAs),
+# the crates in Cargo.lock, and the Python tools in pyproject.toml and uv.lock:
+# the dev tools (pre-commit, zizmor) and the release's maturin and zig.
+# The cooldown skips releases younger than 7 days, so a compromised release is
+# likely to be caught and yanked first.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

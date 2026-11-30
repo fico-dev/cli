@@ -1,0 +1,59 @@
+[package]
+name = "fico-cli"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.98"
+description = "Official CLI for the FICO® platform."
+license = "Apache-2.0"
+repository = "https://github.com/fico-dev/cli"
+readme = "README.md"
+authors = ["FICO"]
+keywords = ["fico", "cli"]
+categories = ["command-line-utilities"]
+include = ["/src", "/build.rs", "/Cargo.toml", "/README.md", "/LICENSE"]
+
+[[bin]]
+name = "fico"
+path = "src/main.rs"
+
+[dependencies]
+anstream = "1"
+clap = { version = "4.6", default-features = false, features = ["std", "color", "help", "usage", "error-context", "suggestions", "env", "derive", "wrap_help"] }
+comfy-table = "8.0.1"
+dialoguer = { version = "0.12", default-features = false, features = ["password"] }
+fico-sdk = "0.0.1"
+flate2 = "1"
+jiff = { version = "1", default-features = false, features = ["std"] }
+percent-encoding = "2"
+serde = "1"
+serde_json = "1"
+serde_path_to_error = "0.1"
+shell-words = "1"
+tar = { version = "0.4.46", default-features = false }
+url = "2"
+tokio = { version = "1", features = ["process", "rt", "signal"] }
+zeroize = "1"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["termios"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread"] }
+
+# The tests run `fico` in a pseudo-terminal to answer its questions.
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1", features = ["pty", "termios"] }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
