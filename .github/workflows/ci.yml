@@ -13,10 +13,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Each job first starts harden-runner. It blocks outbound connections to any
-# host outside the job's `allowed-endpoints` and disables sudo and containers,
-# so a step can't turn it off. A blocked connection fails its step and is
-# named in the run summary; if a step needs it, add the host to the list.
+# Each job first starts harden-runner. On Linux, it blocks outbound
+# connections to any host outside the job's `allowed-endpoints` and disables
+# sudo and containers, so a step can't turn it off. A blocked connection fails
+# its step and is named in the run summary; if a step needs it, add the host to
+# the list. On macOS and Windows, it can only audit the connections.
 jobs:
   # Checks that all Rust code is formatted with rustfmt.
   fmt:
@@ -78,17 +79,23 @@ jobs:
 
       - name: lint rust code
         run: just lint
-  # Checks that the fico binary builds without dev-dependencies.
+  # Checks that the fico binary builds without dev-dependencies, on each OS.
   build:
-    name: cli / build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    name: cli / build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
     steps:
+      # harden-runner can only audit outbound connections on macOS and
+      # Windows, where it ignores `allowed-endpoints`.
       - name: harden runner
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
-          egress-policy: block
-          disable-sudo-and-containers: true
+          egress-policy: ${{ runner.os == 'Linux' && 'block' || 'audit' }}
+          disable-sudo-and-containers: ${{ runner.os == 'Linux' }}
           allowed-endpoints: >
             github.com:443
             index.crates.io:443
@@ -108,17 +115,23 @@ jobs:
 
       - name: build the binary
         run: just build
-  # Checks that all unit, doc and integration tests pass.
+  # Checks that all unit, doc and integration tests pass, on each OS.
   test:
-    name: cli / test
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    name: cli / test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
     steps:
+      # harden-runner can only audit outbound connections on macOS and
+      # Windows, where it ignores `allowed-endpoints`.
       - name: harden runner
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
-          egress-policy: block
-          disable-sudo-and-containers: true
+          egress-policy: ${{ runner.os == 'Linux' && 'block' || 'audit' }}
+          disable-sudo-and-containers: ${{ runner.os == 'Linux' }}
           allowed-endpoints: >
             github.com:443
             index.crates.io:443
@@ -198,39 +211,6 @@ jobs:
 
       - name: check dependencies
         run: just deny
-  # Builds the fico binary and runs the tests on macOS and Windows, which the
-  # jobs above don't cover. harden-runner can't block outbound connections
-  # there, only audit them, so these jobs have no `allowed-endpoints`.
-  platforms:
-    name: cli / test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, windows-2025]
-    steps:
-      - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: audit
-
-      - name: git clone
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: install rust
-        run: rustup toolchain install
-
-      - name: install just
-        run: cargo install --locked just@1.58.0
-
-      - name: build the binary
-        run: just build
-
-      - name: run tests
-        run: just test
   # Checks the workflows and the Dependabot config for security issues with
   # zizmor, such as unpinned actions or template injection.
   zizmor:
