@@ -439,8 +439,9 @@ async fn remove_from_path(bin: &Path, quiet: bool, done: &mut Done) -> Result<()
 }
 
 /// Removes `bin` from the user Path, as `install.ps1` added it: an entry
-/// that is `bin`, once its variables are expanded, with or without a final
-/// `\`.
+/// that is `bin`, or the same directory by the unresolved path that
+/// `install.ps1` wrote (through a junction, a symlink or a mapped drive),
+/// once its variables are expanded, with or without a final `\`.
 ///
 /// # Errors
 ///
@@ -456,12 +457,13 @@ async fn remove_from_path(bin: &Path, quiet: bool, done: &mut Done) -> Result<()
     // removed the entry.
     const SCRIPT: &str = "$ErrorActionPreference = 'Stop'; \
         $key = 'registry::HKEY_CURRENT_USER\\Environment'; \
-        $bin = $env:FICO_UNINSTALL_BIN.TrimEnd('\\'); \
+        $bins = @($env:FICO_UNINSTALL_BIN, $env:FICO_UNINSTALL_BIN_UNRESOLVED | \
+            Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\\') }); \
         $current = (Get-Item -LiteralPath $key).GetValue('Path', '', 'DoNotExpandEnvironmentNames'); \
         $entries = @($current -split ';' | Where-Object { $_ }); \
         $kept = @($entries | Where-Object { \
-            $_.TrimEnd('\\') -ne $bin -and \
-            [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\\') -ne $bin \
+            $bins -notcontains $_.TrimEnd('\\') -and \
+            $bins -notcontains [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\\') \
         }); \
         if ($kept.Count -ne $entries.Count) { \
             Set-ItemProperty -LiteralPath $key -Name Path -Value ($kept -join ';') -Type ExpandString; \
@@ -470,9 +472,17 @@ async fn remove_from_path(bin: &Path, quiet: bool, done: &mut Done) -> Result<()
             [Environment]::SetEnvironmentVariable($dummy, [NullString]::Value, 'User'); \
             'removed' \
         }";
+    // The path of `bin` as the install script wrote it, which is not
+    // resolved, when it is the same directory.
+    let unresolved = config::home_dir()
+        .map(|home| home.join("bin"))
+        .ok()
+        .filter(|path| installation::resolve(path) == installation::resolve(bin))
+        .unwrap_or_default();
     let output = tokio::process::Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
         .env("FICO_UNINSTALL_BIN", bin)
+        .env("FICO_UNINSTALL_BIN_UNRESOLVED", unresolved)
         .stdin(std::process::Stdio::null())
         .output()
         .await
@@ -490,6 +500,15 @@ async fn remove_from_path(bin: &Path, quiet: bool, done: &mut Done) -> Result<()
         message::success(
             quiet,
             &format!("Removed `{}` from your user Path.", bin.display()),
+        );
+    } else {
+        message::info(
+            quiet,
+            &format!(
+                "Did not find `{}` in your user Path: check it, in case it is there by another \
+                 name.",
+                bin.display()
+            ),
         );
     }
     Ok(())
