@@ -77,6 +77,7 @@ impl Init {
             ));
         }
         let mut tutorial = Tutorial::default();
+        message::banner();
         if !welcome().await? {
             message::info(
                 false,
@@ -123,7 +124,7 @@ impl Init {
             }
             Err(Error::Interrupted) => Err(Error::Interrupted),
             Err(error) => {
-                crate::report(error);
+                crate::error::report(error);
                 message::info(
                     false,
                     "The tutorial was not completed. You can run `fico decision init` at any time.",

@@ -47,7 +47,8 @@ Examples:
 
   - Create an upload URL, and save it to `upload.json`.
 
-      $ fico decision platform upload create --workspace-id hare --output upload.json
+      $ fico decision platform upload create --workspace-id hare \\
+          --output upload.json
 ",
 )]
 pub(crate) struct Create {

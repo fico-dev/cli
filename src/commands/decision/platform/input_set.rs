@@ -61,17 +61,25 @@ pub(crate) struct Address {
     after_long_help = "\
 Examples:
 
-  - Create the input set `week` of the workspace `hare` from the inputs of two runs.
+  - Create the input set `week` of the workspace `hare` from the inputs of two
+    runs.
 
-      $ fico decision platform input-set create --workspace-id hare --input-set-id week --run-ids burrow-1 --run-ids burrow-2
+      $ fico decision platform input-set create --workspace-id hare \\
+          --input-set-id week --run-ids burrow-1 --run-ids burrow-2
 
-  - Create the input set `mondays` from the managed inputs `monday-1` and `monday-2`, named \"Mondays\".
+  - Create the input set `mondays` from the managed inputs `monday-1` and
+    `monday-2`, named \"Mondays\".
 
-      $ fico decision platform input-set create --workspace-id hare --input-set-id mondays --name Mondays --inputs '[{\"id\": \"monday-1\"}, {\"id\": \"monday-2\"}]'
+      $ fico decision platform input-set create --workspace-id hare \\
+          --input-set-id mondays --name Mondays \\
+          --inputs '[{\"id\": \"monday-1\"}, {\"id\": \"monday-2\"}]'
 
-  - Create the input set `october` from the runs of the environment `production` in October 2026.
+  - Create the input set `october` from the runs of the environment `production`
+    in October 2026.
 
-      $ fico decision platform input-set create --workspace-id hare --input-set-id october --environment-id production --start-time 2026-10-01T00:00:00Z --end-time 2026-11-01T00:00:00Z
+      $ fico decision platform input-set create --workspace-id hare \\
+          --input-set-id october --environment-id production \\
+          --start-time 2026-10-01T00:00:00Z --end-time 2026-11-01T00:00:00Z
 ",
 )]
 pub(crate) struct Create {
@@ -167,11 +175,14 @@ Examples:
 
   - Delete the input set `week` of the workspace `hare`, after a confirmation.
 
-      $ fico decision platform input-set delete --workspace-id hare --input-set-id week
+      $ fico decision platform input-set delete --workspace-id hare \\
+          --input-set-id week
 
-  - Delete it without asking for confirmation, and wait up to 60 seconds until it is gone.
+  - Delete it without asking for confirmation, and wait up to 60 seconds until
+    it is gone.
 
-      $ fico decision platform input-set delete --workspace-id hare --input-set-id week --yes --timeout 60
+      $ fico decision platform input-set delete --workspace-id hare \\
+          --input-set-id week --yes --timeout 60
 ",
 )]
 pub(crate) struct Delete {
@@ -247,11 +258,13 @@ Examples:
 
   - Get the input set `week` of the workspace `hare`.
 
-      $ fico decision platform input-set get --workspace-id hare --input-set-id week
+      $ fico decision platform input-set get --workspace-id hare \\
+          --input-set-id week
 
   - Get it and save it to `week.json`.
 
-      $ fico decision platform input-set get --workspace-id hare --input-set-id week --output week.json
+      $ fico decision platform input-set get --workspace-id hare \\
+          --input-set-id week --output week.json
 ",
 )]
 pub(crate) struct Get {
@@ -307,7 +320,8 @@ Examples:
 
   - List them with the profile `staging`, and save them to `input-sets.json`.
 
-      $ fico decision platform input-set list --workspace-id hare --profile staging --output input-sets.json
+      $ fico decision platform input-set list --workspace-id hare \\
+          --profile staging --output input-sets.json
 ",
 )]
 pub(crate) struct List {
@@ -347,11 +361,14 @@ Examples:
 
   - Rename the input set `week` of the workspace `hare`.
 
-      $ fico decision platform input-set update --workspace-id hare --input-set-id week --name \"Last week\"
+      $ fico decision platform input-set update --workspace-id hare \\
+          --input-set-id week --name \"Last week\"
 
   - Replace its managed inputs with the ones in `inputs.json`, and describe it.
 
-      $ fico decision platform input-set update --workspace-id hare --input-set-id week --inputs @inputs.json --description \"The orders of last week\"
+      $ fico decision platform input-set update --workspace-id hare \\
+          --input-set-id week --inputs @inputs.json \\
+          --description \"The orders of last week\"
 ",
 )]
 pub(crate) struct Update {

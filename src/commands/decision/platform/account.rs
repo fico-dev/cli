@@ -58,15 +58,19 @@ Examples:
 
   - Create the account `Hare Logistics`, administered by `ana@example.com`.
 
-      $ fico decision platform account create --name \"Hare Logistics\" --admins ana@example.com
+      $ fico decision platform account create --name \"Hare Logistics\" \\
+          --admins ana@example.com
 
-  - Create the account `Hare Logistics`, administered by `ana@example.com` and `bo@example.com`.
+  - Create the account `Hare Logistics`, administered by `ana@example.com` and
+    `bo@example.com`.
 
-      $ fico decision platform account create --name \"Hare Logistics\" --admins ana@example.com --admins bo@example.com
+      $ fico decision platform account create --name \"Hare Logistics\" \\
+          --admins ana@example.com --admins bo@example.com
 
   - Create the account `Hare Logistics` with the profile `prod`.
 
-      $ fico decision platform account create --name \"Hare Logistics\" --admins ana@example.com --profile prod
+      $ fico decision platform account create --name \"Hare Logistics\" \\
+          --admins ana@example.com --profile prod
 ",
 )]
 pub(crate) struct Create {
@@ -172,7 +176,8 @@ Examples:
 
   - Get the account `hare-logistics`, and save it to `account.json`.
 
-      $ fico decision platform account get --account-id hare-logistics --output account.json
+      $ fico decision platform account get --account-id hare-logistics \\
+          --output account.json
 ",
 )]
 pub(crate) struct Get {
@@ -213,11 +218,14 @@ Examples:
 
   - Rename the account `hare-logistics` to `Hare Freight`.
 
-      $ fico decision platform account update --account-id hare-logistics --name \"Hare Freight\"
+      $ fico decision platform account update --account-id hare-logistics \\
+          --name \"Hare Freight\"
 
-  - Rename the account `hare-logistics`, and save the updated account to `account.json`.
+  - Rename the account `hare-logistics`, and save the updated account to
+    `account.json`.
 
-      $ fico decision platform account update --account-id hare-logistics --name \"Hare Freight\" --output account.json
+      $ fico decision platform account update --account-id hare-logistics \\
+          --name \"Hare Freight\" --output account.json
 ",
 )]
 pub(crate) struct Update {

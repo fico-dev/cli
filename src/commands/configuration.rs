@@ -47,7 +47,7 @@ pub(crate) async fn platform(profile: &Profile, quiet: bool) -> Result<Platform>
         // The SDK's reason says what is wrong, e.g. that `FICO_ENDPOINT` is
         // not a valid endpoint.
         Err(fico_sdk::Error::Invalid { reason, .. }) => {
-            return Err(Error::Failed(format!("{}.", crate::capitalize(&reason))));
+            return Err(Error::Failed(format!("{}.", message::capitalize(&reason))));
         }
         Err(fico_sdk::Error::Profile {
             profile,
@@ -169,7 +169,7 @@ async fn load(home: &Path) -> Result<Config> {
 /// profile problem says which option fixes it.
 pub(crate) fn sdk(error: fico_sdk::Error) -> Error {
     let text = match &error {
-        fico_sdk::Error::Invalid { reason, .. } => format!("{}.", crate::capitalize(reason)),
+        fico_sdk::Error::Invalid { reason, .. } => format!("{}.", message::capitalize(reason)),
         fico_sdk::Error::Profile { problem, .. } => match problem {
             ProfileProblem::NoEndpoint => {
                 "No endpoint: use `--endpoint` or set `FICO_ENDPOINT`.".to_owned()
@@ -287,7 +287,10 @@ Examples:
   - Create the PKCE profile `lab` on the endpoint `api.example.com`, in the
     session `lab`, for the team `Hare`, and log in with the browser.
 
-      $ fico configuration create --profile lab --auth-type pkce --endpoint api.example.com --auth-session lab --oidc-discovery-url https://idp.example.com --client-id fico-cli --team Hare
+      $ fico configuration create --profile lab --auth-type pkce \\
+          --endpoint api.example.com --auth-session lab \\
+          --oidc-discovery-url https://idp.example.com --client-id fico-cli \\
+          --team Hare
 ",
 )]
 pub(crate) struct Create {
@@ -656,7 +659,7 @@ fn unused(session: Option<UnusedSession>, quiet: bool) {
             "Could not delete the tokens of session `{session}`, which no profile uses anymore: \
              {error}"
         );
-        message::warning(quiet, &crate::sentence(&text));
+        message::warning(quiet, &message::sentence(&text));
     }
 }
 
@@ -804,8 +807,7 @@ impl List {
         // The default profile first, in bold yellow.
         let mut table = Table::new();
         table.set_header(
-            ["Profile name", "Type", "Session", "API Key", "Endpoint"]
-                .map(|header| Cell::new(header).add_attribute(Attribute::Bold)),
+            ["Profile name", "Type", "Session", "API Key", "Endpoint"].map(message::header),
         );
         let not_set = || Cell::new("Not set").add_attribute(Attribute::Italic);
         let endpoint =

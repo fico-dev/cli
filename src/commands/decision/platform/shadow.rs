@@ -85,17 +85,30 @@ fn not_found(error: fico_sdk::Error, shadow_id: &str) -> Error {
     after_long_help = "\
 Examples:
 
-  - Create the shadow test `mirror` of the workspace `hare`, which compares `staging` with `prod` for 100 runs of `prod`.
+  - Create the shadow test `mirror` of the workspace `hare`, which compares
+    `staging` with `prod` for 100 runs of `prod`.
 
-      $ fico decision platform shadow create --workspace-id hare --shadow-id mirror --comparisons '{\"baseline_instance_id\": \"prod\", \"candidate_instance_ids\": [\"staging\"]}' --termination-maximum-runs 100
+      $ fico decision platform shadow create --workspace-id hare \\
+          --shadow-id mirror \\
+          --comparisons '{\"baseline_instance_id\": \"prod\",
+            \"candidate_instance_ids\": [\"staging\"]}' \\
+          --termination-maximum-runs 100
 
-  - Read the comparisons from `comparisons.json`, and end the test on December 1, unless it reaches 300 runs before.
+  - Read the comparisons from `comparisons.json`, and end the test on December
+    1, unless it reaches 300 runs before.
 
-      $ fico decision platform shadow create --workspace-id hare --comparisons @comparisons.json --termination-maximum-runs 300 --termination-time 2026-12-01T00:00:00Z
+      $ fico decision platform shadow create --workspace-id hare \\
+          --comparisons @comparisons.json --termination-maximum-runs 300 \\
+          --termination-time 2026-12-01T00:00:00Z
 
-  - Name and describe the test, and have it begin comparing runs on November 10 at 9:00 UTC, once started.
+  - Name and describe the test, and have it begin comparing runs on November 10
+    at 9:00 UTC, once started.
 
-      $ fico decision platform shadow create --workspace-id hare --shadow-id mirror --name \"Mirror prod\" --description \"Staging against prod.\" --comparisons @comparisons.json --termination-maximum-runs 100 --start-time 2026-11-10T09:00:00Z
+      $ fico decision platform shadow create --workspace-id hare \\
+          --shadow-id mirror --name \"Mirror prod\" \\
+          --description \"Staging against prod.\" \\
+          --comparisons @comparisons.json --termination-maximum-runs 100 \\
+          --start-time 2026-11-10T09:00:00Z
 ",
 )]
 pub(crate) struct Create {
@@ -184,17 +197,21 @@ impl Create {
     after_long_help = "\
 Examples:
 
-  - Delete the shadow test `mirror` of the workspace `hare`, after a confirmation.
+  - Delete the shadow test `mirror` of the workspace `hare`, after a
+    confirmation.
 
-      $ fico decision platform shadow delete --workspace-id hare --shadow-id mirror
+      $ fico decision platform shadow delete --workspace-id hare \\
+          --shadow-id mirror
 
   - Delete it without asking for a confirmation, as a script would.
 
-      $ fico decision platform shadow delete --workspace-id hare --shadow-id mirror --yes
+      $ fico decision platform shadow delete --workspace-id hare \\
+          --shadow-id mirror --yes
 
   - Delete it, and wait until it is gone, for at most 5 minutes.
 
-      $ fico decision platform shadow delete --workspace-id hare --shadow-id mirror --yes --wait --timeout 300
+      $ fico decision platform shadow delete --workspace-id hare \\
+          --shadow-id mirror --yes --wait --timeout 300
 ",
 )]
 pub(crate) struct Delete {
@@ -265,7 +282,8 @@ Examples:
 
   - Save it to `mirror.json`.
 
-      $ fico decision platform shadow get --workspace-id hare --shadow-id mirror --output mirror.json
+      $ fico decision platform shadow get --workspace-id hare \\
+          --shadow-id mirror --output mirror.json
 ",
 )]
 pub(crate) struct Get {
@@ -315,7 +333,8 @@ Examples:
 
   - List them with the profile `prod`, and save them to `shadows.json`.
 
-      $ fico decision platform shadow list --workspace-id hare --profile prod --output shadows.json
+      $ fico decision platform shadow list --workspace-id hare --profile prod \\
+          --output shadows.json
 ",
 )]
 pub(crate) struct List {
@@ -352,11 +371,13 @@ Examples:
 
   - Get the metadata of the shadow test `mirror` of the workspace `hare`.
 
-      $ fico decision platform shadow metadata --workspace-id hare --shadow-id mirror
+      $ fico decision platform shadow metadata --workspace-id hare \\
+          --shadow-id mirror
 
   - Get it without the progress message, for a script.
 
-      $ fico decision platform shadow metadata --workspace-id hare --shadow-id mirror --quiet
+      $ fico decision platform shadow metadata --workspace-id hare \\
+          --shadow-id mirror --quiet
 ",
 )]
 pub(crate) struct Metadata {
@@ -404,11 +425,13 @@ Examples:
 
   - Start the shadow test `mirror` of the workspace `hare`.
 
-      $ fico decision platform shadow start --workspace-id hare --shadow-id mirror
+      $ fico decision platform shadow start --workspace-id hare \\
+          --shadow-id mirror
 
   - Start it with the profile `prod`.
 
-      $ fico decision platform shadow start --workspace-id hare --shadow-id mirror --profile prod
+      $ fico decision platform shadow start --workspace-id hare \\
+          --shadow-id mirror --profile prod
 ",
 )]
 pub(crate) struct Start {
@@ -457,17 +480,21 @@ impl Start {
     after_long_help = "\
 Examples:
 
-  - Stop the shadow test `mirror` of the workspace `hare`, and mark it as completed.
+  - Stop the shadow test `mirror` of the workspace `hare`, and mark it as
+    completed.
 
-      $ fico decision platform shadow stop --workspace-id hare --shadow-id mirror --intent complete
+      $ fico decision platform shadow stop --workspace-id hare \\
+          --shadow-id mirror --intent complete
 
   - Stop it, and mark it as canceled.
 
-      $ fico decision platform shadow stop --workspace-id hare --shadow-id mirror --intent cancel
+      $ fico decision platform shadow stop --workspace-id hare \\
+          --shadow-id mirror --intent cancel
 
   - Stop it, and wait until it has stopped, for at most 5 minutes.
 
-      $ fico decision platform shadow stop --workspace-id hare --shadow-id mirror --intent complete --wait --timeout 300
+      $ fico decision platform shadow stop --workspace-id hare \\
+          --shadow-id mirror --intent complete --wait --timeout 300
 ",
 )]
 pub(crate) struct Stop {
@@ -525,15 +552,19 @@ Examples:
 
   - Rename the shadow test `mirror` of the workspace `hare`.
 
-      $ fico decision platform shadow update --workspace-id hare --shadow-id mirror --name \"Mirror prod\"
+      $ fico decision platform shadow update --workspace-id hare \\
+          --shadow-id mirror --name \"Mirror prod\"
 
   - Change its description.
 
-      $ fico decision platform shadow update --workspace-id hare --shadow-id mirror --description \"Staging and canary against prod.\"
+      $ fico decision platform shadow update --workspace-id hare \\
+          --shadow-id mirror --description \"Staging and canary against prod.\"
 
   - Change both, and save the result to `mirror.json`.
 
-      $ fico decision platform shadow update --workspace-id hare --shadow-id mirror --name \"Mirror prod\" --description \"Staging against prod.\" --output mirror.json
+      $ fico decision platform shadow update --workspace-id hare \\
+          --shadow-id mirror --name \"Mirror prod\" \\
+          --description \"Staging against prod.\" --output mirror.json
 ",
 )]
 pub(crate) struct Update {
