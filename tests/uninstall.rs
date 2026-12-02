@@ -137,6 +137,45 @@ fn all_deletes_the_fico_home() {
 }
 
 #[test]
+fn all_keeps_the_files_that_fico_did_not_create() {
+    // A shared directory as the FICO home, as `FICO_HOME=~/.local` is.
+    let machine = Machine::new();
+    let other = machine.home.join("share").join("other-tool");
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(other.join("data"), "x").unwrap();
+    std::fs::write(machine.home.join("bin").join("other-tool"), "").unwrap();
+    std::fs::create_dir_all(machine.home.join("cache").join("deps")).unwrap();
+    let run = machine.uninstall(&["--all", "--yes"]).run();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr());
+    machine.wait_for_the_binary();
+    assert!(other.join("data").exists());
+    assert!(machine.home.join("bin").join("other-tool").exists());
+    assert!(!machine.home.join("config.yaml").exists());
+    assert!(!machine.home.join("cache").exists());
+    assert!(!machine.home.join("install.json").exists());
+    let deleted = run.json()["deleted"].clone();
+    assert!(!has(&strings(&deleted), ".fico"), "{deleted}");
+    assert!(
+        run.stderr()
+            .contains("with the files that fico did not create"),
+        "{}",
+        run.stderr()
+    );
+}
+
+#[test]
+fn uninstalls_a_just_install_build() {
+    // `just install`: the FICO home, without `install.json`.
+    let machine = Machine::new();
+    std::fs::remove_file(machine.home.join("install.json")).unwrap();
+    let run = machine.uninstall(&["--yes"]).run();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr());
+    machine.wait_for_the_binary();
+    assert!(!machine.home.join("bin").exists());
+    assert!(machine.home.join("config.yaml").exists());
+}
+
+#[test]
 fn all_refuses_a_fico_home_that_holds_the_home_directory() {
     let machine = Machine::new();
     let run = machine

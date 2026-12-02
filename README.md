@@ -58,7 +58,8 @@ fico uninstall
 ```
 
 It deletes `fico` and takes it out of your `PATH`, and keeps your profiles in
-`$HOME/.fico`. `fico uninstall --all` deletes them too. With uv, run
+`$HOME/.fico`. `fico uninstall --all` deletes them too, but not other files in
+that directory. With uv, run
 `uv tool uninstall fico-cli`.
 
 ## Getting started

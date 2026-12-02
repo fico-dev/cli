@@ -21,6 +21,20 @@ use crate::{Error, Result};
 /// aside, which Windows can't delete while it runs.
 const LEFTOVERS: [&str; 3] = ["fico.tmp", "fico.exe.tmp", "fico.exe.old"];
 
+/// What the CLI and its SDK keep in the FICO home besides `bin` and
+/// `install.json`, which `--all` deletes: the configuration with the
+/// profiles, the credentials, the logs, the caches and the local runs.
+/// Nothing else in the directory is deleted, since `FICO_HOME` can be a
+/// shared one, such as `~/.local`.
+const DATA: [&str; 6] = [
+    "config.yaml",
+    "credentials.json",
+    "auth.log",
+    "cache",
+    "decision",
+    "eval-results",
+];
+
 /// Uninstall the FICO CLI.
 ///
 /// Deletes `fico` from the `bin` directory of its FICO home, with the `uv`
@@ -32,8 +46,9 @@ const LEFTOVERS: [&str; 3] = ["fico.tmp", "fico.exe.tmp", "fico.exe.old"];
 /// from the user Path. `--no-modify-path` leaves PATH as it is.
 ///
 /// The rest of the FICO home, `$HOME/.fico` or `FICO_HOME`, stays: your
-/// profiles, credentials and cache, for a later install. `--all` deletes it
-/// too. The command asks for a confirmation that `--yes` skips; without a
+/// profiles, credentials and cache, for a later install. `--all` deletes
+/// those too, but not other files that are in the directory, which may be
+/// shared (`FICO_HOME=~/.local`). The command asks for a confirmation that `--yes` skips; without a
 /// terminal, `--yes` is required. This cannot be undone. Prints what it
 /// deleted and the startup files it changed.
 ///
@@ -50,14 +65,14 @@ Examples:
 
       $ fico uninstall
 
-  - Uninstall fico and delete the FICO home, with your profiles, without
+  - Uninstall fico and delete your profiles, credentials and cache, without
     asking for confirmation.
 
       $ fico uninstall --all --yes
 ",
 )]
 pub(crate) struct Uninstall {
-    /// Also delete the FICO home, with your profiles, credentials and cache.
+    /// Also delete your profiles, credentials and cache in the FICO home.
     #[arg(long)]
     all: bool,
     /// Leave PATH as it is.
@@ -108,8 +123,8 @@ impl Uninstall {
                 home.display()
             ),
             Some(data) => format!(
-                "Uninstall fico from `{}`, and delete `{}`, with your profiles, credentials and \
-                 cache? This cannot be undone.",
+                "Uninstall fico from `{}`, and delete your profiles, credentials and cache in \
+                 `{}`? This cannot be undone.",
                 bin.display(),
                 data.display()
             ),
@@ -139,7 +154,9 @@ impl Uninstall {
         delete_file(&home.join("install.json.tmp"), &mut done)?;
         delete_running(&exe, &mut done)?;
         if let Some(data) = &data {
-            delete_dir_except(data, &exe, &mut done)?;
+            for name in DATA {
+                delete_entry(&data.join(name), &mut done)?;
+            }
         }
         // Once the binary is gone: on Windows, when this process exits.
         let mut empty = vec![bin.clone(), home.clone()];
@@ -149,11 +166,20 @@ impl Uninstall {
             quiet,
             &format!("Uninstalled fico from `{}`.", bin.display()),
         );
+        let gone = |dir: &Path| done.deleted.contains(&dir.display().to_string());
         match &data {
-            Some(data) => message::success(
+            Some(data) if gone(data) => message::success(
                 quiet,
                 &format!(
                     "Deleted `{}`, with your profiles, credentials and cache.",
+                    data.display()
+                ),
+            ),
+            Some(data) => message::success(
+                quiet,
+                &format!(
+                    "Deleted your profiles, credentials and cache in `{}`. It stays, with the \
+                     files that fico did not create.",
                     data.display()
                 ),
             ),
@@ -170,8 +196,8 @@ impl Uninstall {
     }
 }
 
-/// The FICO home of the profiles, which `--all` deletes: `FICO_HOME`, or
-/// `$HOME/.fico`.
+/// The FICO home of the profiles, where `--all` deletes what fico keeps:
+/// `FICO_HOME`, or `$HOME/.fico`.
 ///
 /// # Errors
 ///
@@ -183,7 +209,7 @@ fn data_home() -> Result<PathBuf> {
     let holds_user = user.is_some_and(|user| user.starts_with(&home));
     if holds_user || home.parent().is_none() {
         return Err(Error::Failed(format!(
-            "The FICO home `{}` holds your home directory, so `--all` does not delete it. Check \
+            "The FICO home `{}` holds your home directory, so `--all` does not touch it. Check \
              `FICO_HOME`.",
             home.display()
         )));
@@ -259,33 +285,17 @@ fn delete_running(exe: &Path, done: &mut Done) -> Result<()> {
     delete_file(exe, done)
 }
 
-/// Deletes the directory `dir` and all it holds, but the running binary
-/// `exe` on Windows, which [`delete_when_empty`] deletes, and the
-/// directories above it.
+/// Deletes `path`, a file or a directory with all it holds, if it exists.
 ///
 /// # Errors
 ///
-/// A failure when something can't be deleted.
-fn delete_dir_except(dir: &Path, exe: &Path, done: &mut Done) -> Result<()> {
-    if !cfg!(windows) || !exe.starts_with(dir) {
-        return delete_dir(dir, done);
+/// A failure when it exists and can't be deleted.
+fn delete_entry(path: &Path, done: &mut Done) -> Result<()> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_dir() => delete_dir(path, done),
+        Ok(_) => delete_file(path, done),
+        Err(_) => Ok(()),
     }
-    let entries = fs::read_dir(dir).map_err(|e| cannot_delete(dir, &e))?;
-    for entry in entries {
-        let entry = entry.map_err(|e| cannot_delete(dir, &e))?;
-        let path = entry.path();
-        if exe.starts_with(&path) {
-            if path != exe {
-                delete_dir_except(&path, exe, done)?;
-            }
-        } else if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-            delete_dir(&path, done)?;
-        } else {
-            delete_file(&path, done)?;
-        }
-    }
-    done.record_deleted(dir);
-    Ok(())
 }
 
 /// Deletes each of `dirs` that is empty, in order, once the running binary
