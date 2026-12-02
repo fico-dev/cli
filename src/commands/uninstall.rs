@@ -23,17 +23,11 @@ const LEFTOVERS: [&str; 3] = ["fico.tmp", "fico.exe.tmp", "fico.exe.old"];
 
 /// What the CLI and its SDK keep in the FICO home besides `bin` and
 /// `install.json`, which `--all` deletes: the configuration with the
-/// profiles, the credentials, the logs, the caches and the local runs.
-/// Nothing else in the directory is deleted, since `FICO_HOME` can be a
-/// shared one, such as `~/.local`.
-const DATA: [&str; 6] = [
-    "config.yaml",
-    "credentials.json",
-    "auth.log",
-    "cache",
-    "decision",
-    "eval-results",
-];
+/// profiles (`config.yaml`), the session tokens (`auth`), the caches
+/// (`cache`) and the local runs (`decision`). Nothing else in the directory
+/// is deleted, since `FICO_HOME` can be a shared one, such as `~/.local`.
+/// Keep it in step with what fico-sdk writes there.
+const DATA: [&str; 4] = ["config.yaml", "auth", "cache", "decision"];
 
 /// Uninstall the FICO CLI.
 ///

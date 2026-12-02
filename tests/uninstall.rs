@@ -34,6 +34,12 @@ impl Machine {
         std::fs::create_dir_all(&uv).unwrap();
         std::fs::write(uv.join("uv"), "").unwrap();
         std::fs::write(home.join("config.yaml"), "default: hare\n").unwrap();
+        // What the SDK keeps besides the profiles: the session tokens and
+        // the local runs.
+        std::fs::create_dir_all(home.join("auth").join("default")).unwrap();
+        std::fs::write(home.join("auth").join("default").join("tokens.json"), "{}").unwrap();
+        std::fs::create_dir_all(home.join("decision").join("cache")).unwrap();
+        std::fs::write(home.join("decision").join("cache").join("run"), "x").unwrap();
         Machine { user, home, exe }
     }
 
@@ -152,6 +158,8 @@ fn all_keeps_the_files_that_fico_did_not_create() {
     assert!(machine.home.join("bin").join("other-tool").exists());
     assert!(!machine.home.join("config.yaml").exists());
     assert!(!machine.home.join("cache").exists());
+    assert!(!machine.home.join("auth").exists());
+    assert!(!machine.home.join("decision").exists());
     assert!(!machine.home.join("install.json").exists());
     let deleted = run.json()["deleted"].clone();
     assert!(!has(&strings(&deleted), ".fico"), "{deleted}");
