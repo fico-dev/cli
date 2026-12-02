@@ -17,6 +17,8 @@ pub(crate) mod cache;
 pub(crate) mod configuration;
 pub(crate) mod decision;
 pub(crate) mod mcp;
+pub(crate) mod uninstall;
+pub(crate) mod update;
 pub(crate) mod version;
 
 /// The FICO® Command Line Interface (CLI).
@@ -49,6 +51,8 @@ pub(crate) enum Root {
     Decision(Box<decision::Decision>),
     #[command(subcommand)]
     Mcp(mcp::Mcp),
+    Uninstall(uninstall::Uninstall),
+    Update(update::Update),
     Version(version::Version),
 }
 
@@ -65,6 +69,8 @@ pub(crate) async fn run(command: Root) -> Result<Value> {
         Root::Configuration(command) => command.run().await,
         Root::Decision(command) => command.run().await,
         Root::Mcp(command) => command.run().await,
+        Root::Uninstall(command) => command.run().await,
+        Root::Update(command) => command.run().await,
         Root::Version(command) => command.run(),
     }
 }

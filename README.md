@@ -41,6 +41,26 @@ just install
 `just install` builds a release binary and copies it to `$HOME/.fico/bin`, or
 to `$FICO_HOME/bin` when `FICO_HOME` is set. Add that directory to your `PATH`.
 
+### Update
+
+```bash
+fico update
+```
+
+It updates a `fico` that the install script installed to the latest release.
+`fico update --version 0.1.0` installs that version instead. With uv, run
+`uv tool upgrade fico-cli`.
+
+### Uninstall
+
+```bash
+fico uninstall
+```
+
+It deletes `fico` and takes it out of your `PATH`, and keeps your profiles in
+`$HOME/.fico`. `fico uninstall --all` deletes them too. With uv, run
+`uv tool uninstall fico-cli`.
+
 ## Getting started
 
 If the CLI is installed correctly, open a new shell and run:

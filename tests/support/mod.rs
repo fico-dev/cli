@@ -24,8 +24,14 @@ pub struct Fico {
 impl Fico {
     /// `fico` with `args`, in a clean environment.
     pub fn new(args: &[&str]) -> Fico {
+        Fico::binary(Path::new(env!("CARGO_BIN_EXE_fico")), args)
+    }
+
+    /// The `fico` binary at `program`, such as a copy of it that a test
+    /// installed, with `args`, in a clean environment.
+    pub fn binary(program: &Path, args: &[&str]) -> Fico {
         let home = temp_dir("home");
-        let mut command = Command::new(env!("CARGO_BIN_EXE_fico"));
+        let mut command = Command::new(program);
         command.args(args);
         for (name, _) in std::env::vars_os() {
             if name.to_string_lossy().starts_with("FICO_") {
@@ -56,6 +62,12 @@ impl Fico {
     /// Sets the environment variable `name`.
     pub fn env(mut self, name: &str, value: &str) -> Fico {
         self.command.env(name, value);
+        self
+    }
+
+    /// Removes the environment variable `name`.
+    pub fn env_remove(mut self, name: &str) -> Fico {
+        self.command.env_remove(name);
         self
     }
 
@@ -302,6 +314,25 @@ impl Run {
             )
         })
     }
+}
+
+/// Installs the `fico` binary in the `bin` directory of the FICO home
+/// `home`, as the install script does, with an `install.json` of `channel`
+/// unless it is `None`, and returns its path. A copy, not a hard link: a
+/// link shares the file that other tests run, which Windows can't delete,
+/// and which macOS can kill when cargo relinks it. On macOS, the copy is a
+/// clone, which costs nothing.
+pub fn install(home: &Path, channel: Option<&str>) -> PathBuf {
+    let bin = home.join("bin");
+    std::fs::create_dir_all(&bin).expect("the bin directory is created");
+    let exe = bin.join(if cfg!(windows) { "fico.exe" } else { "fico" });
+    let source = Path::new(env!("CARGO_BIN_EXE_fico"));
+    std::fs::copy(source, &exe).expect("the binary is copied");
+    if let Some(channel) = channel {
+        let json = format!("{{\n  \"channel\": \"{channel}\",\n  \"version\": \"0.0.1\"\n}}\n");
+        std::fs::write(home.join("install.json"), json).expect("install.json is written");
+    }
+    exe
 }
 
 /// A new directory under the temporary directory, unique to this process

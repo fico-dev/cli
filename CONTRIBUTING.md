@@ -114,7 +114,10 @@ builds `fico` for every platform that the install scripts serve, publishes the
 crate to crates.io and the wheels to PyPI, then tags the commit and creates a
 GitHub release with generated notes. The release holds what the
 [install scripts](README.md#install) download: the archives, `SHA256SUMS`,
-`install.sh` and `install.ps1`. To retry a failed release, re-run the run's
+`install.sh` and `install.ps1`. `fico update` reads the same assets: it
+finds the latest version in `SHA256SUMS`, then runs the latest `install.sh`
+or `install.ps1` with `--version`, so keep their names and options working.
+To retry a failed release, re-run the run's
 failed jobs. Re-running all of them, or pushing again, publishes again, which
 fails once crates.io or PyPI has the version.
 

@@ -21,6 +21,7 @@ use serde_json::Value;
 
 mod browser;
 mod commands;
+mod installation;
 mod message;
 mod options;
 
