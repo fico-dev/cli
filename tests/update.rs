@@ -199,6 +199,23 @@ async fn fails_with_the_error_of_the_install_script() {
     );
 }
 
+/// The real `install.ps1`, run with `-File` as `fico update` runs it, gets
+/// `-Version` as a parameter, not as positional text: it asks the server for
+/// that version's `SHA256SUMS`, which answers 404 here.
+#[cfg(windows)]
+#[tokio::test(flavor = "multi_thread")]
+async fn the_real_install_script_binds_its_arguments() {
+    let installed = Installed::new();
+    let (home, exe) = (&installed.home, &installed.exe);
+    let real = MockResponse::new(200).body(include_str!("../scripts/install.ps1"));
+    let responses = vec![real, MockResponse::new(404)];
+    let args = ["update", "--version", "0.0.0"];
+    let (run, server) = update(home, exe, responses, &args).await;
+    assert_eq!(run.code(), Some(1), "{}", run.stderr());
+    let url = format!("{}/v0.0.0/SHA256SUMS", server.url());
+    assert!(run.stderr().contains(&url), "{}", run.stderr());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn names_a_download_that_fails() {
     let installed = Installed::new();
