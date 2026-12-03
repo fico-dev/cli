@@ -181,12 +181,14 @@ Examples:
 
   - Cancel the run `burrow-123` of the workspace `hare`.
 
-      $ fico decision platform run cancel --workspace-id hare --run-id burrow-123
+      $ fico decision platform run cancel --workspace-id hare \\
+          --run-id burrow-123
 
   - Cancel the run `burrow-123` of the workspace `hare`, with the profile
     `staging`.
 
-      $ fico decision platform run cancel --workspace-id hare --run-id burrow-123 --profile staging
+      $ fico decision platform run cancel --workspace-id hare \\
+          --run-id burrow-123 --profile staging
 ",
 )]
 pub(crate) struct Cancel {
@@ -251,23 +253,28 @@ Examples:
 
   - Clone it with another option.
 
-      $ fico decision platform run clone --workspace-id hare --run-id burrow-123 --options solve.duration=10s
+      $ fico decision platform run clone --workspace-id hare \\
+          --run-id burrow-123 --options solve.duration=10s
 
   - Clone it on a new input, then wait at most 10 minutes for its result.
 
-      $ fico decision platform run clone --workspace-id hare --run-id burrow-123 --input input.json --wait --timeout 600
+      $ fico decision platform run clone --workspace-id hare \\
+          --run-id burrow-123 --input input.json --wait --timeout 600
 
   - Clone it on the JSON on stdin.
 
-      $ cat input.json | fico decision platform run clone --workspace-id hare --run-id burrow-123
+      $ cat input.json | fico decision platform run clone --workspace-id hare \\
+          --run-id burrow-123
 
   - Clone it and follow its logs until it finishes.
 
-      $ fico decision platform run clone --workspace-id hare --run-id burrow-123 --tail
+      $ fico decision platform run clone --workspace-id hare \\
+          --run-id burrow-123 --tail
 
   - Clone it, wait for it, and save its logs to `logs.txt`.
 
-      $ fico decision platform run clone --workspace-id hare --run-id burrow-123 --logs logs.txt
+      $ fico decision platform run clone --workspace-id hare \\
+          --run-id burrow-123 --logs logs.txt
 ",
 )]
 pub(crate) struct Clone {
@@ -356,15 +363,18 @@ Examples:
 
   - Compare the runs `burrow-1` and `burrow-2` of the workspace `hare`.
 
-      $ fico decision platform run compare --workspace-id hare --run-id burrow-1 --run-id burrow-2
+      $ fico decision platform run compare --workspace-id hare \\
+          --run-id burrow-1 --run-id burrow-2
 
   - Compare three runs, and save the comparison to `comparison.json`.
 
-      $ fico decision platform run compare --workspace-id hare --run-id burrow-1,burrow-2,burrow-3 --output comparison.json
+      $ fico decision platform run compare --workspace-id hare \\
+          --run-id burrow-1,burrow-2,burrow-3 --output comparison.json
 
   - Compare two runs and print only the JSON.
 
-      $ fico decision platform run compare --workspace-id hare --run-id burrow-1 --run-id burrow-2 --quiet
+      $ fico decision platform run compare --workspace-id hare \\
+          --run-id burrow-1 --run-id burrow-2 --quiet
 ",
 )]
 pub(crate) struct Compare {
@@ -461,7 +471,8 @@ Examples:
 
   - Start a run on the files in `inputs`, in the multi-file content format.
 
-      $ fico decision platform run create --workspace-id hare --input inputs --content-format multi-file
+      $ fico decision platform run create --workspace-id hare --input inputs \\
+          --content-format multi-file
 
   - Start a run on the JSON on stdin.
 
@@ -469,31 +480,38 @@ Examples:
 
   - Start a run on the managed input `monday-orders`.
 
-      $ fico decision platform run create --workspace-id hare --managed-input-id monday-orders
+      $ fico decision platform run create --workspace-id hare \\
+          --managed-input-id monday-orders
 
   - Start a run, then wait at most 10 minutes for its result.
 
-      $ fico decision platform run create --workspace-id hare --input input.json --wait --timeout 600
+      $ fico decision platform run create --workspace-id hare \\
+          --input input.json --wait --timeout 600
 
   - Start a run and follow its logs until it finishes.
 
-      $ fico decision platform run create --workspace-id hare --input input.json --tail
+      $ fico decision platform run create --workspace-id hare \\
+          --input input.json --tail
 
   - Start a run, wait for it, and save its logs to `logs.txt`.
 
-      $ fico decision platform run create --workspace-id hare --input input.json --logs logs.txt
+      $ fico decision platform run create --workspace-id hare \\
+          --input input.json --logs logs.txt
 
   - Start a run with the option `solve.duration`.
 
-      $ fico decision platform run create --workspace-id hare --input input.json --options solve.duration=10s
+      $ fico decision platform run create --workspace-id hare \\
+          --input input.json --options solve.duration=10s
 
   - Start a run on the integration `databricks-prod`.
 
-      $ fico decision platform run create --workspace-id hare --input input.json --integration-id databricks-prod
+      $ fico decision platform run create --workspace-id hare \\
+          --input input.json --integration-id databricks-prod
 
   - Start a run with two options, separated by a comma.
 
-      $ fico decision platform run create --workspace-id hare --input input.json --options solve.duration=10s,solve.iterations=50
+      $ fico decision platform run create --workspace-id hare \\
+          --input input.json --options solve.duration=10s,solve.iterations=50
 ",
 )]
 pub(crate) struct Create {
@@ -584,17 +602,20 @@ Examples:
   - Delete the run `burrow-123` of the workspace `hare`, after confirming in
     the terminal.
 
-      $ fico decision platform run delete --workspace-id hare --run-id burrow-123
+      $ fico decision platform run delete --workspace-id hare \\
+          --run-id burrow-123
 
   - Delete the run `burrow-123` of the workspace `hare` without asking for
     confirmation.
 
-      $ fico decision platform run delete --workspace-id hare --run-id burrow-123 --yes
+      $ fico decision platform run delete --workspace-id hare \\
+          --run-id burrow-123 --yes
 
   - Delete the run `burrow-123` without asking, and wait at most 5 minutes
     until it is gone.
 
-      $ fico decision platform run delete --workspace-id hare --run-id burrow-123 --yes --wait --timeout 300
+      $ fico decision platform run delete --workspace-id hare \\
+          --run-id burrow-123 --yes --wait --timeout 300
 ",
 )]
 pub(crate) struct Delete {
@@ -666,15 +687,18 @@ Examples:
 
   - Wait for the run to finish, then save the result to `result.json`.
 
-      $ fico decision platform run get --workspace-id hare --run-id burrow-123 --wait --output result.json
+      $ fico decision platform run get --workspace-id hare --run-id burrow-123 \\
+          --wait --output result.json
 
   - Wait at most 10 minutes for the run to finish.
 
-      $ fico decision platform run get --workspace-id hare --run-id burrow-123 --timeout 600
+      $ fico decision platform run get --workspace-id hare --run-id burrow-123 \\
+          --timeout 600
 
   - Get a run with multi-file output, and download the files into `solution`.
 
-      $ fico decision platform run get --workspace-id hare --run-id burrow-123 --output-dir solution
+      $ fico decision platform run get --workspace-id hare --run-id burrow-123 \\
+          --output-dir solution
 ",
 )]
 pub(crate) struct Get {
@@ -737,11 +761,13 @@ Examples:
 
   - Get the information of the run `burrow-123` of the workspace `hare`.
 
-      $ fico decision platform run information --workspace-id hare --run-id burrow-123
+      $ fico decision platform run information --workspace-id hare \\
+          --run-id burrow-123
 
   - Save the information of the run to `information.json`.
 
-      $ fico decision platform run information --workspace-id hare --run-id burrow-123 --output information.json
+      $ fico decision platform run information --workspace-id hare \\
+          --run-id burrow-123 --output information.json
 ",
 )]
 pub(crate) struct Information {
@@ -791,11 +817,13 @@ Examples:
 
   - Save the JSON input of the run to `input.json`.
 
-      $ fico decision platform run input --workspace-id hare --run-id burrow-123 --output input.json
+      $ fico decision platform run input --workspace-id hare \\
+          --run-id burrow-123 --output input.json
 
   - Download the multi-file input of the run into `inputs`.
 
-      $ fico decision platform run input --workspace-id hare --run-id burrow-123 --output-dir inputs
+      $ fico decision platform run input --workspace-id hare \\
+          --run-id burrow-123 --output-dir inputs
 ",
 )]
 pub(crate) struct Input {
@@ -879,11 +907,13 @@ Examples:
 
   - List the runs of the workspace `hare` created in October 2026.
 
-      $ fico decision platform run list --workspace-id hare --start-time 2026-10-01T00:00:00Z --end-time 2026-11-01T00:00:00Z
+      $ fico decision platform run list --workspace-id hare \\
+          --start-time 2026-10-01T00:00:00Z --end-time 2026-11-01T00:00:00Z
 
   - List the runs of the workspace `hare`, with the runs of its experiments.
 
-      $ fico decision platform run list --workspace-id hare --include-experiment-runs
+      $ fico decision platform run list --workspace-id hare \\
+          --include-experiment-runs
 ",
 )]
 pub(crate) struct List {
@@ -968,20 +998,24 @@ Examples:
 
   - Wait for the run to finish, then get its logs.
 
-      $ fico decision platform run logs --workspace-id hare --run-id burrow-123 --wait
+      $ fico decision platform run logs --workspace-id hare \\
+          --run-id burrow-123 --wait
 
   - Wait at most 10 minutes for the run to finish, then save its logs to
     `logs.json`.
 
-      $ fico decision platform run logs --workspace-id hare --run-id burrow-123 --timeout 600 --output logs.json
+      $ fico decision platform run logs --workspace-id hare \\
+          --run-id burrow-123 --timeout 600 --output logs.json
 
   - Follow the logs of the run as it writes them, then get them all.
 
-      $ fico decision platform run logs --workspace-id hare --run-id burrow-123 --tail
+      $ fico decision platform run logs --workspace-id hare \\
+          --run-id burrow-123 --tail
 
   - Follow the logs of the run for at most 10 minutes.
 
-      $ fico decision platform run logs --workspace-id hare --run-id burrow-123 --tail --timeout 600
+      $ fico decision platform run logs --workspace-id hare \\
+          --run-id burrow-123 --tail --timeout 600
 ",
 )]
 pub(crate) struct Logs {
@@ -1067,23 +1101,33 @@ Examples:
 
   - Record a run of the workspace `hare` that succeeded outside the platform.
 
-      $ fico decision platform run track --workspace-id hare --status succeeded --input input.json --run-output output.json
+      $ fico decision platform run track --workspace-id hare \\
+          --status succeeded --input input.json --run-output output.json
 
   - Record it with its metrics, read from `metrics.json`.
 
-      $ fico decision platform run track --workspace-id hare --status succeeded --input input.json --run-output output.json --metrics @metrics.json
+      $ fico decision platform run track --workspace-id hare \\
+          --status succeeded --input input.json --run-output output.json \\
+          --metrics @metrics.json
 
-  - Record a run that failed, with its error message, logs and duration in milliseconds.
+  - Record a run that failed, with its error message, logs and duration in
+    milliseconds.
 
-      $ fico decision platform run track --workspace-id hare --status failed --input input.json --logs logs.txt --error 'Solver ran out of memory' --duration 5021
+      $ fico decision platform run track --workspace-id hare --status failed \\
+          --input input.json --logs logs.txt \\
+          --error 'Solver ran out of memory' --duration 5021
 
-  - Record a run with the files in `inputs` and `outputs`, in the multi-file content format.
+  - Record a run with the files in `inputs` and `outputs`, in the multi-file
+    content format.
 
-      $ fico decision platform run track --workspace-id hare --status succeeded --input inputs --run-output outputs --content-format multi-file
+      $ fico decision platform run track --workspace-id hare \\
+          --status succeeded --input inputs --run-output outputs \\
+          --content-format multi-file
 
   - Record a run on the JSON on stdin.
 
-      $ cat input.json | fico decision platform run track --workspace-id hare --status succeeded --run-output output.json
+      $ cat input.json | fico decision platform run track --workspace-id hare \\
+          --status succeeded --run-output output.json
 ",
 )]
 pub(crate) struct Track {

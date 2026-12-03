@@ -47,15 +47,19 @@ Examples:
 
   - Upload `input.json` to an upload URL.
 
-      $ fico decision platform data upload --upload-url \"https://example.com/upload?signature=abc\" --input input.json
+      $ fico decision platform data upload \\
+          --upload-url \"https://example.com/upload?signature=abc\" \\
+          --input input.json
 
   - Upload the files in `inputs`, as a tar.gz, to an upload URL.
 
-      $ fico decision platform data upload --upload-url \"https://example.com/upload?signature=abc\" --input inputs
+      $ fico decision platform data upload \\
+          --upload-url \"https://example.com/upload?signature=abc\" --input inputs
 
   - Upload the JSON on stdin to an upload URL.
 
-      $ cat input.json | fico decision platform data upload --upload-url \"https://example.com/upload?signature=abc\"
+      $ cat input.json | fico decision platform data upload \\
+          --upload-url \"https://example.com/upload?signature=abc\"
 ",
 )]
 pub(crate) struct UploadData {

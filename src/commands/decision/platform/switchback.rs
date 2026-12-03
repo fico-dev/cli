@@ -85,17 +85,29 @@ fn not_found(error: fico_sdk::Error, switchback_id: &str) -> Error {
     after_long_help = "\
 Examples:
 
-  - Create the switchback test `swap` of the workspace `hare`, which alternates between `prod` and `staging` every hour for a day.
+  - Create the switchback test `swap` of the workspace `hare`, which alternates
+    between `prod` and `staging` every hour for a day.
 
-      $ fico decision platform switchback create --workspace-id hare --switchback-id swap --baseline-environment-id prod --candidate-environment-id staging --unit-duration-minutes 60 --units 24
+      $ fico decision platform switchback create --workspace-id hare \\
+          --switchback-id swap --baseline-environment-id prod \\
+          --candidate-environment-id staging --unit-duration-minutes 60 \\
+          --units 24
 
-  - Have its plan begin on November 10 at 9:00 UTC, with 15-minute units for 8 hours.
+  - Have its plan begin on November 10 at 9:00 UTC, with 15-minute units for 8
+    hours.
 
-      $ fico decision platform switchback create --workspace-id hare --switchback-id swap --baseline-environment-id prod --candidate-environment-id staging --unit-duration-minutes 15 --units 32 --start 2026-11-10T09:00:00Z
+      $ fico decision platform switchback create --workspace-id hare \\
+          --switchback-id swap --baseline-environment-id prod \\
+          --candidate-environment-id staging --unit-duration-minutes 15 \\
+          --units 32 --start 2026-11-10T09:00:00Z
 
   - Name and describe it, and let the platform pick its ID.
 
-      $ fico decision platform switchback create --workspace-id hare --name \"Swap hourly\" --description \"Staging against prod, by the hour.\" --baseline-environment-id prod --candidate-environment-id staging --unit-duration-minutes 60 --units 24
+      $ fico decision platform switchback create --workspace-id hare \\
+          --name \"Swap hourly\" \\
+          --description \"Staging against prod, by the hour.\" \\
+          --baseline-environment-id prod --candidate-environment-id staging \\
+          --unit-duration-minutes 60 --units 24
 ",
 )]
 pub(crate) struct Create {
@@ -190,17 +202,21 @@ impl Create {
     after_long_help = "\
 Examples:
 
-  - Delete the switchback test `swap` of the workspace `hare`, after a confirmation.
+  - Delete the switchback test `swap` of the workspace `hare`, after a
+    confirmation.
 
-      $ fico decision platform switchback delete --workspace-id hare --switchback-id swap
+      $ fico decision platform switchback delete --workspace-id hare \\
+          --switchback-id swap
 
   - Delete it without asking for a confirmation, as a script would.
 
-      $ fico decision platform switchback delete --workspace-id hare --switchback-id swap --yes
+      $ fico decision platform switchback delete --workspace-id hare \\
+          --switchback-id swap --yes
 
   - Delete it, and wait until it is gone, for at most 5 minutes.
 
-      $ fico decision platform switchback delete --workspace-id hare --switchback-id swap --yes --wait --timeout 300
+      $ fico decision platform switchback delete --workspace-id hare \\
+          --switchback-id swap --yes --wait --timeout 300
 ",
 )]
 pub(crate) struct Delete {
@@ -270,11 +286,13 @@ Examples:
 
   - Get the switchback test `swap` of the workspace `hare`.
 
-      $ fico decision platform switchback get --workspace-id hare --switchback-id swap
+      $ fico decision platform switchback get --workspace-id hare \\
+          --switchback-id swap
 
   - Save it to `swap.json`.
 
-      $ fico decision platform switchback get --workspace-id hare --switchback-id swap --output swap.json
+      $ fico decision platform switchback get --workspace-id hare \\
+          --switchback-id swap --output swap.json
 ",
 )]
 pub(crate) struct Get {
@@ -325,7 +343,8 @@ Examples:
 
   - List them with the profile `prod`, and save them to `switchbacks.json`.
 
-      $ fico decision platform switchback list --workspace-id hare --profile prod --output switchbacks.json
+      $ fico decision platform switchback list --workspace-id hare \\
+          --profile prod --output switchbacks.json
 ",
 )]
 pub(crate) struct List {
@@ -364,11 +383,13 @@ Examples:
 
   - Get the metadata of the switchback test `swap` of the workspace `hare`.
 
-      $ fico decision platform switchback metadata --workspace-id hare --switchback-id swap
+      $ fico decision platform switchback metadata --workspace-id hare \\
+          --switchback-id swap
 
   - Get it without the progress message, for a script.
 
-      $ fico decision platform switchback metadata --workspace-id hare --switchback-id swap --quiet
+      $ fico decision platform switchback metadata --workspace-id hare \\
+          --switchback-id swap --quiet
 ",
 )]
 pub(crate) struct Metadata {
@@ -416,11 +437,13 @@ Examples:
 
   - Start the switchback test `swap` of the workspace `hare`.
 
-      $ fico decision platform switchback start --workspace-id hare --switchback-id swap
+      $ fico decision platform switchback start --workspace-id hare \\
+          --switchback-id swap
 
   - Start it with the profile `prod`.
 
-      $ fico decision platform switchback start --workspace-id hare --switchback-id swap --profile prod
+      $ fico decision platform switchback start --workspace-id hare \\
+          --switchback-id swap --profile prod
 ",
 )]
 pub(crate) struct Start {
@@ -473,17 +496,21 @@ impl Start {
     after_long_help = "\
 Examples:
 
-  - Stop the switchback test `swap` of the workspace `hare`, and mark it as completed.
+  - Stop the switchback test `swap` of the workspace `hare`, and mark it as
+    completed.
 
-      $ fico decision platform switchback stop --workspace-id hare --switchback-id swap --intent complete
+      $ fico decision platform switchback stop --workspace-id hare \\
+          --switchback-id swap --intent complete
 
   - Stop it, and mark it as canceled.
 
-      $ fico decision platform switchback stop --workspace-id hare --switchback-id swap --intent cancel
+      $ fico decision platform switchback stop --workspace-id hare \\
+          --switchback-id swap --intent cancel
 
   - Stop it, and wait until it has stopped, for at most 5 minutes.
 
-      $ fico decision platform switchback stop --workspace-id hare --switchback-id swap --intent complete --wait --timeout 300
+      $ fico decision platform switchback stop --workspace-id hare \\
+          --switchback-id swap --intent complete --wait --timeout 300
 ",
 )]
 pub(crate) struct Stop {
@@ -544,15 +571,20 @@ Examples:
 
   - Rename the switchback test `swap` of the workspace `hare`.
 
-      $ fico decision platform switchback update --workspace-id hare --switchback-id swap --name \"Swap hourly\"
+      $ fico decision platform switchback update --workspace-id hare \\
+          --switchback-id swap --name \"Swap hourly\"
 
   - Change its description.
 
-      $ fico decision platform switchback update --workspace-id hare --switchback-id swap --description \"Staging against prod, by the hour.\"
+      $ fico decision platform switchback update --workspace-id hare \\
+          --switchback-id swap \\
+          --description \"Staging against prod, by the hour.\"
 
   - Change both, and save the result to `swap.json`.
 
-      $ fico decision platform switchback update --workspace-id hare --switchback-id swap --name \"Swap hourly\" --description \"Staging against prod, by the hour.\" --output swap.json
+      $ fico decision platform switchback update --workspace-id hare \\
+          --switchback-id swap --name \"Swap hourly\" \\
+          --description \"Staging against prod, by the hour.\" --output swap.json
 ",
 )]
 pub(crate) struct Update {

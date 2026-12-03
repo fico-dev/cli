@@ -101,18 +101,31 @@ pub(crate) struct Address {
     after_long_help = "\
 Examples:
 
-  - Create the acceptance test `next` of the workspace `hare`, which compares the environment
-    `staging` with `prod` on the inputs of the input set `week`, with one metric.
+  - Create the acceptance test `next` of the workspace `hare`, which compares
+    the environment `staging` with `prod` on the inputs of the input set `week`,
+    with one metric.
 
-      $ fico decision platform acceptance create --workspace-id hare --acceptance-id next --baseline-environment-id prod --candidate-environment-id staging --input-set-id week --metrics '{\"field\": \"result.value\", \"metric_type\": \"direct-comparison\", \"params\": {\"operator\": \"le\", \"tolerance\": {\"type\": \"relative\", \"value\": 5}}, \"statistic\": \"mean\"}'
+      $ fico decision platform acceptance create --workspace-id hare \\
+          --acceptance-id next --baseline-environment-id prod \\
+          --candidate-environment-id staging --input-set-id week \\
+          --metrics '{\"field\": \"result.value\", \"metric_type\":
+            \"direct-comparison\", \"params\": {\"operator\": \"le\", \"tolerance\":
+            {\"type\": \"relative\", \"value\": 5}}, \"statistic\": \"mean\"}'
 
   - Create it with the metrics in `metrics.json`, an array of metrics.
 
-      $ fico decision platform acceptance create --workspace-id hare --acceptance-id next --baseline-environment-id prod --candidate-environment-id staging --input-set-id week --metrics @metrics.json
+      $ fico decision platform acceptance create --workspace-id hare \\
+          --acceptance-id next --baseline-environment-id prod \\
+          --candidate-environment-id staging --input-set-id week \\
+          --metrics @metrics.json
 
-  - Create it, then wait at most 10 minutes for it to finish, and print its results.
+  - Create it, then wait at most 10 minutes for it to finish, and print its
+    results.
 
-      $ fico decision platform acceptance create --workspace-id hare --acceptance-id next --baseline-environment-id prod --candidate-environment-id staging --input-set-id week --metrics @metrics.json --wait --timeout 600
+      $ fico decision platform acceptance create --workspace-id hare \\
+          --acceptance-id next --baseline-environment-id prod \\
+          --candidate-environment-id staging --input-set-id week \\
+          --metrics @metrics.json --wait --timeout 600
 ",
 )]
 pub(crate) struct Create {
@@ -209,13 +222,16 @@ impl Create {
     after_long_help = "\
 Examples:
 
-  - Delete the acceptance test `next` of the workspace `hare`, after a confirmation.
+  - Delete the acceptance test `next` of the workspace `hare`, after a
+    confirmation.
 
-      $ fico decision platform acceptance delete --workspace-id hare --acceptance-id next
+      $ fico decision platform acceptance delete --workspace-id hare \\
+          --acceptance-id next
 
   - Delete it without asking for confirmation, and wait until its runs are gone.
 
-      $ fico decision platform acceptance delete --workspace-id hare --acceptance-id next --yes --wait
+      $ fico decision platform acceptance delete --workspace-id hare \\
+          --acceptance-id next --yes --wait
 ",
 )]
 pub(crate) struct Delete {
@@ -300,11 +316,13 @@ Examples:
 
   - Get the acceptance test `next` of the workspace `hare`.
 
-      $ fico decision platform acceptance get --workspace-id hare --acceptance-id next
+      $ fico decision platform acceptance get --workspace-id hare \\
+          --acceptance-id next
 
   - Wait at most 10 minutes for it to finish, then save it to `next.json`.
 
-      $ fico decision platform acceptance get --workspace-id hare --acceptance-id next --wait --timeout 600 --output next.json
+      $ fico decision platform acceptance get --workspace-id hare \\
+          --acceptance-id next --wait --timeout 600 --output next.json
 ",
 )]
 pub(crate) struct Get {
@@ -406,11 +424,14 @@ Examples:
 
   - Rename the acceptance test `next` of the workspace `hare`.
 
-      $ fico decision platform acceptance update --workspace-id hare --acceptance-id next --name \"Next release\"
+      $ fico decision platform acceptance update --workspace-id hare \\
+          --acceptance-id next --name \"Next release\"
 
   - Change its description.
 
-      $ fico decision platform acceptance update --workspace-id hare --acceptance-id next --description \"Checks the next release against production.\"
+      $ fico decision platform acceptance update --workspace-id hare \\
+          --acceptance-id next \\
+          --description \"Checks the next release against production.\"
 ",
 )]
 pub(crate) struct Update {

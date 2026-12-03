@@ -57,9 +57,9 @@ fn prints_the_commit_the_sdk_version_the_target_and_the_version() {
 }
 
 #[test]
-fn a_bare_fico_prints_the_help_and_exits_2() {
+fn a_bare_fico_prints_the_help_and_exits_0() {
     let output = fico(&[]);
-    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "");
     let help = stderr(&output);
     assert!(

@@ -114,7 +114,7 @@ impl Login {
                         error => error.to_string(),
                     };
                     let text = format!("Login failed for session `{}`: {reason}", session.session);
-                    message::warning(quiet, &crate::sentence(&text));
+                    message::warning(quiet, &message::sentence(&text));
                     failed.extend(session.profiles);
                 }
                 SessionLogin::Skipped { session, .. } => {
@@ -253,7 +253,7 @@ impl Logout {
                 SessionLogout::Failed { session, error, .. } => {
                     let name = session.session;
                     let text = format!("Failed to log out of session `{name}`: {error}");
-                    message::warning(quiet, &crate::sentence(&text));
+                    message::warning(quiet, &message::sentence(&text));
                     failed.push(name);
                 }
                 _ => {}

@@ -67,17 +67,18 @@ pub(crate) struct Address {
     args = options::general(),
     after_long_help = r#"Examples:
 
-  - Create the secrets collection `keys` of the workspace `hare`, from the JSON array in
-    `secrets.json`.
+  - Create the secrets collection `keys` of the workspace `hare`, from the JSON
+    array in `secrets.json`.
 
-      $ fico decision platform secrets create --workspace-id hare --secrets-id keys \
-          --secrets @secrets.json
+      $ fico decision platform secrets create --workspace-id hare \
+          --secrets-id keys --secrets @secrets.json
 
-  - Create a secrets collection named `Map service`, from two JSON files of one secret each,
-    such as `{"type": "env", "location": "MAP_API_KEY", "value": "..."}`.
+  - Create a secrets collection named `Map service`, from two JSON files of one
+    secret each, such as
+    `{"type": "env", "location": "MAP_API_KEY", "value": "..."}`.
 
-      $ fico decision platform secrets create --workspace-id hare --name "Map service" \
-          --secrets @map-key.json --secrets @license.json
+      $ fico decision platform secrets create --workspace-id hare \
+          --name "Map service" --secrets @map-key.json --secrets @license.json
 "#,
 )]
 pub(crate) struct Create {
@@ -142,13 +143,16 @@ impl Create {
     after_long_help = "\
 Examples:
 
-  - Delete the secrets collection `keys` of the workspace `hare`, after a confirmation.
+  - Delete the secrets collection `keys` of the workspace `hare`, after a
+    confirmation.
 
-      $ fico decision platform secrets delete --workspace-id hare --secrets-id keys
+      $ fico decision platform secrets delete --workspace-id hare \\
+          --secrets-id keys
 
   - Delete it without asking for confirmation, as in a script.
 
-      $ fico decision platform secrets delete --workspace-id hare --secrets-id keys --yes
+      $ fico decision platform secrets delete --workspace-id hare \\
+          --secrets-id keys --yes
 ",
 )]
 pub(crate) struct Delete {
@@ -212,7 +216,8 @@ Examples:
 
   - Save it to `keys.json`.
 
-      $ fico decision platform secrets get --workspace-id hare --secrets-id keys --output keys.json
+      $ fico decision platform secrets get --workspace-id hare \\
+          --secrets-id keys --output keys.json
 ",
 )]
 pub(crate) struct Get {
@@ -266,7 +271,8 @@ Examples:
 
   - Save the list to `secrets.json`.
 
-      $ fico decision platform secrets list --workspace-id hare --output secrets.json
+      $ fico decision platform secrets list --workspace-id hare \\
+          --output secrets.json
 ",
 )]
 pub(crate) struct List {
@@ -312,18 +318,18 @@ Examples:
 
   - Rename the secrets collection `keys` of the workspace `hare`.
 
-      $ fico decision platform secrets update --workspace-id hare --secrets-id keys \\
-          --name \"Map service\"
+      $ fico decision platform secrets update --workspace-id hare \\
+          --secrets-id keys --name \"Map service\"
 
   - Replace its secrets with the JSON array in `secrets.json`.
 
-      $ fico decision platform secrets update --workspace-id hare --secrets-id keys \\
-          --secrets @secrets.json
+      $ fico decision platform secrets update --workspace-id hare \\
+          --secrets-id keys --secrets @secrets.json
 
   - Add or update the secrets in `new-secrets.json`, and keep the others.
 
-      $ fico decision platform secrets update --workspace-id hare --secrets-id keys \\
-          --secrets @new-secrets.json --keep-existing
+      $ fico decision platform secrets update --workspace-id hare \\
+          --secrets-id keys --secrets @new-secrets.json --keep-existing
 ",
 )]
 pub(crate) struct Update {
