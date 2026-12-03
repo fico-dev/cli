@@ -117,25 +117,36 @@ impl Configuration {
     after_long_help = "\
 Examples:
 
-  - Create the environment `prod` of the workspace `hare`, running the build `v1`.
+  - Create the environment `prod` of the workspace `hare`, running the build
+    `v1`.
 
-      $ fico decision platform environment create --workspace-id hare --build-id v1 --environment-id prod
+      $ fico decision platform environment create --workspace-id hare \\
+          --build-id v1 --environment-id prod
 
   - Create the environment `prod` with a name and a description.
 
-      $ fico decision platform environment create --workspace-id hare --build-id v1 --environment-id prod --name \"Production\" --description \"Plans the daily routes\"
+      $ fico decision platform environment create --workspace-id hare \\
+          --build-id v1 --environment-id prod --name \"Production\" \\
+          --description \"Plans the daily routes\"
 
-  - Create the environment `prod`, whose runs use the option `solve.duration=10s`, run on the execution class `6c9500mb870s`, and have the highest priority in the queue.
+  - Create the environment `prod`, whose runs use the option
+    `solve.duration=10s`, run on the execution class `6c9500mb870s`, and have
+    the highest priority in the queue.
 
-      $ fico decision platform environment create --workspace-id hare --build-id v1 --environment-id prod --options solve.duration=10s --execution-class 6c9500mb870s --priority 1
+      $ fico decision platform environment create --workspace-id hare \\
+          --build-id v1 --environment-id prod --options solve.duration=10s \\
+          --execution-class 6c9500mb870s --priority 1
 
-  - Create the environment `prod`, whose runs run on the integration `databricks-prod`.
+  - Create the environment `prod`, whose runs run on the integration
+    `databricks-prod`.
 
-      $ fico decision platform environment create --workspace-id hare --build-id v1 --environment-id prod --integration-id databricks-prod
+      $ fico decision platform environment create --workspace-id hare \\
+          --build-id v1 --environment-id prod --integration-id databricks-prod
 
   - Create the environment `prod`, or get it if it already exists.
 
-      $ fico decision platform environment create --workspace-id hare --build-id v1 --environment-id prod --exist-ok
+      $ fico decision platform environment create --workspace-id hare \\
+          --build-id v1 --environment-id prod --exist-ok
 ",
 )]
 pub(crate) struct Create {
@@ -221,11 +232,14 @@ Examples:
 
   - Delete the environment `prod` of the workspace `hare`, after a confirmation.
 
-      $ fico decision platform environment delete --workspace-id hare --environment-id prod
+      $ fico decision platform environment delete --workspace-id hare \\
+          --environment-id prod
 
-  - Delete the environment `prod` of the workspace `hare` without asking for confirmation.
+  - Delete the environment `prod` of the workspace `hare` without asking for
+    confirmation.
 
-      $ fico decision platform environment delete --workspace-id hare --environment-id prod --yes
+      $ fico decision platform environment delete --workspace-id hare \\
+          --environment-id prod --yes
 ",
 )]
 pub(crate) struct Delete {
@@ -291,7 +305,8 @@ Examples:
 
   - Check whether the environment `prod` of the workspace `hare` exists.
 
-      $ fico decision platform environment exists --workspace-id hare --environment-id prod
+      $ fico decision platform environment exists --workspace-id hare \\
+          --environment-id prod
 ",
 )]
 pub(crate) struct Exists {
@@ -340,11 +355,13 @@ Examples:
 
   - Get the environment `prod` of the workspace `hare`.
 
-      $ fico decision platform environment get --workspace-id hare --environment-id prod
+      $ fico decision platform environment get --workspace-id hare \\
+          --environment-id prod
 
   - Get the environment `prod` and save it to `environment.json`.
 
-      $ fico decision platform environment get --workspace-id hare --environment-id prod --output environment.json
+      $ fico decision platform environment get --workspace-id hare \\
+          --environment-id prod --output environment.json
 ",
 )]
 pub(crate) struct Get {
@@ -441,27 +458,36 @@ Examples:
 
   - Make the environment `prod` of the workspace `hare` run the build `v2`.
 
-      $ fico decision platform environment update --workspace-id hare --environment-id prod --build-id v2
+      $ fico decision platform environment update --workspace-id hare \\
+          --environment-id prod --build-id v2
 
-  - Replace the options of the environment `prod` with `solve.duration=30s`, and give its runs the highest priority in the queue.
+  - Replace the options of the environment `prod` with `solve.duration=30s`, and
+    give its runs the highest priority in the queue.
 
-      $ fico decision platform environment update --workspace-id hare --environment-id prod --options solve.duration=30s --priority 1
+      $ fico decision platform environment update --workspace-id hare \\
+          --environment-id prod --options solve.duration=30s --priority 1
 
-  - Replace the options of the environment `prod` with two options, separated by a comma.
+  - Replace the options of the environment `prod` with two options, separated by
+    a comma.
 
-      $ fico decision platform environment update --workspace-id hare --environment-id prod --options solve.duration=30s,solve.iterations=50
+      $ fico decision platform environment update --workspace-id hare \\
+          --environment-id prod --options solve.duration=30s,solve.iterations=50
 
-  - Make the runs of the environment `prod` run on the integration `databricks-prod`.
+  - Make the runs of the environment `prod` run on the integration
+    `databricks-prod`.
 
-      $ fico decision platform environment update --workspace-id hare --environment-id prod --integration-id databricks-prod
+      $ fico decision platform environment update --workspace-id hare \\
+          --environment-id prod --integration-id databricks-prod
 
   - Lock the environment `prod`, so that it can't be updated or deleted.
 
-      $ fico decision platform environment update --workspace-id hare --environment-id prod --locked
+      $ fico decision platform environment update --workspace-id hare \\
+          --environment-id prod --locked
 
   - Unlock the environment `prod`, and make it run the build `v3`.
 
-      $ fico decision platform environment update --workspace-id hare --environment-id prod --no-locked --build-id v3
+      $ fico decision platform environment update --workspace-id hare \\
+          --environment-id prod --no-locked --build-id v3
 ",
 )]
 pub(crate) struct Update {

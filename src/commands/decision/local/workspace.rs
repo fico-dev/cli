@@ -207,7 +207,8 @@ Examples:
 
   - Register the directory `routing` as the workspace `routing`.
 
-      $ fico decision local workspace register --src ./routing --workspace-id routing
+      $ fico decision local workspace register --src ./routing \\
+          --workspace-id routing
 
   - Register the current directory under a generated ID, with a
     description.
@@ -327,19 +328,22 @@ Examples:
   - Sync the runs of the workspace in the directory `routing` to the platform
     workspace `routing`.
 
-      $ fico decision local workspace sync --src ./routing --platform-workspace-id routing
+      $ fico decision local workspace sync --src ./routing \\
+          --platform-workspace-id routing
 
   - Sync only the runs `local-3k9x0q2a` and `local-7m2c1d9e` of the workspace
     `routing`.
 
-      $ fico decision local workspace sync --workspace-id routing --platform-workspace-id routing \\
-          --run-id local-3k9x0q2a --run-id local-7m2c1d9e
+      $ fico decision local workspace sync --workspace-id routing \\
+          --platform-workspace-id routing --run-id local-3k9x0q2a \\
+          --run-id local-7m2c1d9e
 
   - Sync the runs of the workspace `routing` to the environment `production`
     of the platform workspace `routing`, with the profile `staging`.
 
-      $ fico decision local workspace sync --workspace-id routing --platform-workspace-id routing \\
-          --environment-id production --profile staging
+      $ fico decision local workspace sync --workspace-id routing \\
+          --platform-workspace-id routing --environment-id production \\
+          --profile staging
 ",
 )]
 pub(crate) struct Sync {
@@ -591,11 +595,13 @@ Examples:
   - Set the description of the workspace in the directory `routing`, and
     register it if it is not registered yet.
 
-      $ fico decision local workspace update --src ./routing --description \"Routing model\"
+      $ fico decision local workspace update --src ./routing \\
+          --description \"Routing model\"
 
   - Change the ID of the workspace `routing` to `routing-v2`.
 
-      $ fico decision local workspace update --workspace-id routing --new-workspace-id routing-v2
+      $ fico decision local workspace update --workspace-id routing \\
+          --new-workspace-id routing-v2
 ",
 )]
 pub(crate) struct Update {

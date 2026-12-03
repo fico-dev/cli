@@ -88,15 +88,20 @@ Examples:
 
   - Create the SSO configuration from the identity provider's metadata URL.
 
-      $ fico decision platform sso create --metadata-url https://idp.example.com/metadata
+      $ fico decision platform sso create \\
+          --metadata-url https://idp.example.com/metadata
 
-  - Create the SSO configuration from the metadata document in `metadata.xml`, and enable SSO.
+  - Create the SSO configuration from the metadata document in `metadata.xml`,
+    and enable SSO.
 
       $ fico decision platform sso create --metadata-file metadata.xml --enabled
 
-  - Create the SSO configuration, and let users whose email is not in the SSO domain sign in too.
+  - Create the SSO configuration, and let users whose email is not in the SSO
+    domain sign in too.
 
-      $ fico decision platform sso create --metadata-url https://idp.example.com/metadata --allow-non-domain-users
+      $ fico decision platform sso create \\
+          --metadata-url https://idp.example.com/metadata \\
+          --allow-non-domain-users
 ",
 )]
 pub(crate) struct Create {
@@ -415,7 +420,8 @@ Examples:
 
   - Replace the SSO metadata with the identity provider's metadata URL.
 
-      $ fico decision platform sso update --metadata-url https://idp.example.com/metadata
+      $ fico decision platform sso update \\
+          --metadata-url https://idp.example.com/metadata
 
   - Let only users whose email is in the SSO domain sign in.
 

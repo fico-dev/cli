@@ -51,13 +51,17 @@ impl Manifest {
     after_long_help = "\
 Examples:
 
-  - Write the manifest in the current directory, with the answers to the questions in a terminal, or with the defaults (python, json, with options) without one.
+  - Write the manifest in the current directory, with the answers to the
+    questions in a terminal, or with the defaults (python, json, with options)
+    without one.
 
       $ fico decision manifest init
 
-  - Write the manifest of a Go workspace with multi-file input and output in the directory `routing`, which is created if it does not exist.
+  - Write the manifest of a Go workspace with multi-file input and output in the
+    directory `routing`, which is created if it does not exist.
 
-      $ fico decision manifest init --manifest-type go --content-format multi-file --workspace-dir ./routing
+      $ fico decision manifest init --manifest-type go \\
+          --content-format multi-file --workspace-dir ./routing
 
   - Write the manifest without sample options.
 
@@ -247,9 +251,11 @@ Examples:
 
       $ fico decision manifest validate
 
-  - Check the manifest in the directory `routing`, and save it, with its defaults, to `manifest.json`.
+  - Check the manifest in the directory `routing`, and save it, with its
+    defaults, to `manifest.json`.
 
-      $ fico decision manifest validate --workspace-dir ./routing --output manifest.json
+      $ fico decision manifest validate --workspace-dir ./routing \\
+          --output manifest.json
 ",
 )]
 pub(crate) struct Validate {

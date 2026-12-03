@@ -116,22 +116,27 @@ pub(crate) struct NewRun {
     after_long_help = "\
 Examples:
 
-  - Clone the local run `local-3k9x0q2a` of the workspace in `routing`, with its input and options.
+  - Clone the local run `local-3k9x0q2a` of the workspace in `routing`, with its
+    input and options.
 
       $ fico decision local run clone --src ./routing --run-id local-3k9x0q2a
 
   - Clone the run with the option `solve.duration`, and wait for its result.
 
-      $ fico decision local run clone --src ./routing --run-id local-3k9x0q2a --options solve.duration=30s --wait
+      $ fico decision local run clone --src ./routing --run-id local-3k9x0q2a \\
+          --options solve.duration=30s --wait
 
-  - Clone the run of the registered workspace `routing` on `input.json`, and follow its logs.
+  - Clone the run of the registered workspace `routing` on `input.json`, and
+    follow its logs.
 
-      $ fico decision local run clone --workspace-id routing --run-id local-3k9x0q2a --input input.json --tail
+      $ fico decision local run clone --workspace-id routing \\
+          --run-id local-3k9x0q2a --input input.json --tail
 
-  - Clone a multi-file run on the files in `inputs`, wait for it, and save its output files into
-    `outputs`.
+  - Clone a multi-file run on the files in `inputs`, wait for it, and save its
+    output files into `outputs`.
 
-      $ fico decision local run clone --src ./routing --run-id local-3k9x0q2a --input inputs --wait --output-dir outputs
+      $ fico decision local run clone --src ./routing --run-id local-3k9x0q2a \\
+          --input inputs --wait --output-dir outputs
 ",
 )]
 pub(crate) struct Clone {
@@ -213,15 +218,18 @@ impl Clone {
     after_long_help = "\
 Examples:
 
-  - Compare the local runs `local-3k9x0q2a` and `local-7m2c1d9e` of the registered workspace
-    `routing`.
+  - Compare the local runs `local-3k9x0q2a` and `local-7m2c1d9e` of the
+    registered workspace `routing`.
 
-      $ fico decision local run compare --workspace-id routing --run-id local-3k9x0q2a --run-id local-7m2c1d9e
+      $ fico decision local run compare --workspace-id routing \\
+          --run-id local-3k9x0q2a --run-id local-7m2c1d9e
 
   - Compare three runs of the workspace in `routing`, and save the comparison to
     `comparison.json`.
 
-      $ fico decision local run compare --src ./routing --run-id local-3k9x0q2a,local-7m2c1d9e,local-5p8w4n6b --output comparison.json
+      $ fico decision local run compare --src ./routing \\
+          --run-id local-3k9x0q2a,local-7m2c1d9e,local-5p8w4n6b \\
+          --output comparison.json
 ",
 )]
 pub(crate) struct Compare {
@@ -281,23 +289,28 @@ Examples:
 
       $ fico decision local run create --src ./routing --input input.json
 
-  - Start a local run of the registered workspace `routing` on the JSON on stdin.
+  - Start a local run of the registered workspace `routing` on the JSON on
+    stdin.
 
       $ cat input.json | fico decision local run create --workspace-id routing
 
-  - Start a local run on the files in `inputs`, wait for it, and save its output files into
-    `outputs`.
+  - Start a local run on the files in `inputs`, wait for it, and save its output
+    files into `outputs`.
 
-      $ fico decision local run create --src ./routing --input inputs --content-format multi-file --wait --output-dir outputs
+      $ fico decision local run create --src ./routing --input inputs \\
+          --content-format multi-file --wait --output-dir outputs
 
-  - Start a local run with the option `solve.duration`, wait for it, and save its logs to
-    `logs.log`.
+  - Start a local run with the option `solve.duration`, wait for it, and save
+    its logs to `logs.log`.
 
-      $ fico decision local run create --src ./routing --input input.json --options solve.duration=10s --wait --logs logs.log
+      $ fico decision local run create --src ./routing --input input.json \\
+          --options solve.duration=10s --wait --logs logs.log
 
-  - Start a local run on `input.json`, follow its logs on stderr, then print its result.
+  - Start a local run on `input.json`, follow its logs on stderr, then print its
+    result.
 
-      $ fico decision local run create --src ./routing --input input.json --tail --wait
+      $ fico decision local run create --src ./routing --input input.json \\
+          --tail --wait
 ",
 )]
 pub(crate) struct Create {
@@ -421,11 +434,13 @@ Examples:
 
   - Wait at most 60 seconds for the run to finish, then get it.
 
-      $ fico decision local run get --workspace-id routing --run-id local-3k9x0q2a --wait --timeout 60
+      $ fico decision local run get --workspace-id routing \\
+          --run-id local-3k9x0q2a --wait --timeout 60
 
   - Wait for the run to finish, then save the full result to `result.json`.
 
-      $ fico decision local run get --src ./routing --run-id local-3k9x0q2a --wait --output result.json
+      $ fico decision local run get --src ./routing --run-id local-3k9x0q2a \\
+          --wait --output result.json
 ",
 )]
 pub(crate) struct Get {
@@ -480,13 +495,16 @@ impl Get {
     after_long_help = "\
 Examples:
 
-  - Get the information of the local run `local-3k9x0q2a` of the workspace in `routing`.
+  - Get the information of the local run `local-3k9x0q2a` of the workspace in
+    `routing`.
 
-      $ fico decision local run information --src ./routing --run-id local-3k9x0q2a
+      $ fico decision local run information --src ./routing \\
+          --run-id local-3k9x0q2a
 
   - Save the information of the run to `information.json`.
 
-      $ fico decision local run information --workspace-id routing --run-id local-3k9x0q2a --output information.json
+      $ fico decision local run information --workspace-id routing \\
+          --run-id local-3k9x0q2a --output information.json
 ",
 )]
 pub(crate) struct Information {
@@ -521,13 +539,15 @@ impl Information {
     after_long_help = "\
 Examples:
 
-  - Get the input of the local run `local-3k9x0q2a` of the workspace in `routing`.
+  - Get the input of the local run `local-3k9x0q2a` of the workspace in
+    `routing`.
 
       $ fico decision local run input --src ./routing --run-id local-3k9x0q2a
 
   - Save the input files of a multi-file run into `inputs`.
 
-      $ fico decision local run input --workspace-id routing --run-id local-3k9x0q2a --output-dir inputs
+      $ fico decision local run input --workspace-id routing \\
+          --run-id local-3k9x0q2a --output-dir inputs
 ",
 )]
 pub(crate) struct Input {
@@ -626,17 +646,20 @@ impl List {
     after_long_help = "\
 Examples:
 
-  - Get the logs of the local run `local-3k9x0q2a` of the workspace in `routing`.
+  - Get the logs of the local run `local-3k9x0q2a` of the workspace in
+    `routing`.
 
       $ fico decision local run logs --src ./routing --run-id local-3k9x0q2a
 
   - Wait for the run to finish, then save its logs to `logs.json`.
 
-      $ fico decision local run logs --workspace-id routing --run-id local-3k9x0q2a --wait --output logs.json
+      $ fico decision local run logs --workspace-id routing \\
+          --run-id local-3k9x0q2a --wait --output logs.json
 
   - Follow the logs of the run on stderr until it finishes.
 
-      $ fico decision local run logs --workspace-id routing --run-id local-3k9x0q2a --tail
+      $ fico decision local run logs --workspace-id routing \\
+          --run-id local-3k9x0q2a --tail
 ",
 )]
 pub(crate) struct Logs {
@@ -689,13 +712,17 @@ impl Logs {
     after_long_help = "\
 Examples:
 
-  - Open the visuals of the local run `local-3k9x0q2a` of the registered workspace `routing`.
+  - Open the visuals of the local run `local-3k9x0q2a` of the registered
+    workspace `routing`.
 
-      $ fico decision local run visuals --workspace-id routing --run-id local-3k9x0q2a
+      $ fico decision local run visuals --workspace-id routing \\
+          --run-id local-3k9x0q2a
 
-  - Print the paths of the visuals of the run in `routing`, without opening them.
+  - Print the paths of the visuals of the run in `routing`, without opening
+    them.
 
-      $ fico decision local run visuals --src ./routing --run-id local-3k9x0q2a --no-open
+      $ fico decision local run visuals --src ./routing \\
+          --run-id local-3k9x0q2a --no-open
 ",
 )]
 pub(crate) struct Visuals {

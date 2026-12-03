@@ -88,7 +88,8 @@ Examples:
 
   - Create the workspace `hare`, with a name and a description.
 
-      $ fico decision platform workspace create --workspace-id hare --name Hare --description \"Routes for hares\"
+      $ fico decision platform workspace create --workspace-id hare \\
+          --name Hare --description \"Routes for hares\"
 
   - Create the workspace `hare`, or get it if it already exists.
 
@@ -96,12 +97,15 @@ Examples:
 
   - Create the workspace `hare-flow`, for a decision workflow.
 
-      $ fico decision platform workspace create --workspace-id hare-flow --is-workflow
+      $ fico decision platform workspace create --workspace-id hare-flow \\
+          --is-workflow
 
   - Create the workspace `hare`, whose runs use the environment `burrow` by
     default, and whose experiments use the environment `burrow-next`.
 
-      $ fico decision platform workspace create --workspace-id hare --default-environment-id burrow --default-experiment-environment burrow-next
+      $ fico decision platform workspace create --workspace-id hare \\
+          --default-environment-id burrow \\
+          --default-experiment-environment burrow-next
 ",
 )]
 pub(crate) struct Create {
@@ -196,7 +200,8 @@ Examples:
 
   - Delete the workspace `hare`, and wait up to 5 minutes until it is gone.
 
-      $ fico decision platform workspace delete --workspace-id hare --yes --timeout 300
+      $ fico decision platform workspace delete --workspace-id hare --yes \\
+          --timeout 300
 ",
 )]
 pub(crate) struct Delete {
@@ -267,7 +272,8 @@ Examples:
 
   - Check whether the workspace `hare` exists, with the profile `prod`.
 
-      $ fico decision platform workspace exists --workspace-id hare --profile prod
+      $ fico decision platform workspace exists --workspace-id hare \\
+          --profile prod
 ",
 )]
 pub(crate) struct Exists {
@@ -316,7 +322,8 @@ Examples:
 
   - Get the workspace `hare`, and save it to `hare.json`.
 
-      $ fico decision platform workspace get --workspace-id hare --output hare.json
+      $ fico decision platform workspace get --workspace-id hare \\
+          --output hare.json
 ",
 )]
 pub(crate) struct Get {
@@ -364,7 +371,8 @@ Examples:
   - List the workspaces of the profile `prod`, and save them to
     `workspaces.json`.
 
-      $ fico decision platform workspace list --profile prod --output workspaces.json
+      $ fico decision platform workspace list --profile prod \\
+          --output workspaces.json
 ",
 )]
 pub(crate) struct List {
@@ -429,12 +437,14 @@ Examples:
   - Push the workspace in the current directory to the workspace `hare`,
     create the build `v2`, and point the environment `prod` at it.
 
-      $ fico decision platform workspace push --workspace-id hare --build-id v2 --update-environment prod
+      $ fico decision platform workspace push --workspace-id hare \\
+          --build-id v2 --update-environment prod
 
   - Push the workspace in the current directory to the workspace `hare`,
     create a build, and create the environment `staging`, which runs it.
 
-      $ fico decision platform workspace push --workspace-id hare --create-environment staging
+      $ fico decision platform workspace push --workspace-id hare \\
+          --create-environment staging
 
   - Push the workspace in the current directory to the workspace `hare`,
     without creating a build.
@@ -445,7 +455,8 @@ Examples:
     `hare`, downloading its dependencies again instead of reading the
     dependency cache.
 
-      $ fico decision platform workspace push --workspace-id hare --src routing --no-cache
+      $ fico decision platform workspace push --workspace-id hare \\
+          --src routing --no-cache
 ",
 )]
 pub(crate) struct Push {
@@ -1035,20 +1046,26 @@ Examples:
 
   - Rename the workspace `hare`.
 
-      $ fico decision platform workspace update --workspace-id hare --name \"Hare v2\"
+      $ fico decision platform workspace update --workspace-id hare \\
+          --name \"Hare v2\"
 
   - Change the description of the workspace `hare`.
 
-      $ fico decision platform workspace update --workspace-id hare --description \"Routes for hares and rabbits\"
+      $ fico decision platform workspace update --workspace-id hare \\
+          --description \"Routes for hares and rabbits\"
 
   - Make the runs of the workspace `hare` use the environment `burrow` by
     default, and its experiments the environment `burrow-next`.
 
-      $ fico decision platform workspace update --workspace-id hare --default-environment-id burrow --default-experiment-environment burrow-next
+      $ fico decision platform workspace update --workspace-id hare \\
+          --default-environment-id burrow \\
+          --default-experiment-environment burrow-next
 
   - Show a link to the docs on the console page of the workspace `hare`.
 
-      $ fico decision platform workspace update --workspace-id hare --settings '{\"links\": [{\"label\": \"Docs\", \"url\": \"https://example.com/hare\"}]}'
+      $ fico decision platform workspace update --workspace-id hare \\
+          --settings '{\"links\": [{\"label\": \"Docs\", \"url\":
+            \"https://example.com/hare\"}]}'
 
   - Lock the workspace `hare`.
 

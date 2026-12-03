@@ -736,3 +736,22 @@ fn fico_profile_beats_the_profile_option() {
     );
     std::fs::remove_dir_all(home).unwrap();
 }
+
+#[test]
+fn the_help_wraps_at_80_columns_on_a_wide_terminal() {
+    for args in [&["--help"][..], &["decision", "--help"]] {
+        let run = Fico::new(args).env("COLUMNS", "200").run();
+        assert_eq!(run.code(), Some(0), "{}", run.stderr());
+        let widest = run.stdout().lines().map(|line| line.chars().count()).max();
+        assert!(widest <= Some(80), "{widest:?}:\n{}", run.stdout());
+        assert!(widest > Some(70), "{widest:?}:\n{}", run.stdout());
+    }
+}
+
+#[test]
+fn the_help_wraps_at_a_narrower_terminal() {
+    let run = Fico::new(&["--help"]).env("COLUMNS", "50").run();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr());
+    let widest = run.stdout().lines().map(|line| line.chars().count()).max();
+    assert!(widest <= Some(50), "{widest:?}:\n{}", run.stdout());
+}

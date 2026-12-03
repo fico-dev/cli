@@ -68,17 +68,24 @@ pub(crate) struct Address {
     after_long_help = "\
 Examples:
 
-  - Create the managed input `monday` of the workspace `hare` from the input of the run `burrow-123`.
+  - Create the managed input `monday` of the workspace `hare` from the input of
+    the run `burrow-123`.
 
-      $ fico decision platform managed-input create --workspace-id hare --managed-input-id monday --run-id burrow-123
+      $ fico decision platform managed-input create --workspace-id hare \\
+          --managed-input-id monday --run-id burrow-123
 
   - Create a managed input named \"Monday orders\" from the upload `upload-123`.
 
-      $ fico decision platform managed-input create --workspace-id hare --upload-id upload-123 --name \"Monday orders\" --description \"The orders of a Monday\"
+      $ fico decision platform managed-input create --workspace-id hare \\
+          --upload-id upload-123 --name \"Monday orders\" \\
+          --description \"The orders of a Monday\"
 
-  - Create the managed input `monday-files` from the multi-file upload `upload-456`.
+  - Create the managed input `monday-files` from the multi-file upload
+    `upload-456`.
 
-      $ fico decision platform managed-input create --workspace-id hare --managed-input-id monday-files --upload-id upload-456 --content-format multi-file
+      $ fico decision platform managed-input create --workspace-id hare \\
+          --managed-input-id monday-files --upload-id upload-456 \\
+          --content-format multi-file
 ",
 )]
 pub(crate) struct Create {
@@ -148,13 +155,16 @@ impl Create {
     after_long_help = "\
 Examples:
 
-  - Delete the managed input `monday` of the workspace `hare`, after a confirmation.
+  - Delete the managed input `monday` of the workspace `hare`, after a
+    confirmation.
 
-      $ fico decision platform managed-input delete --workspace-id hare --managed-input-id monday
+      $ fico decision platform managed-input delete --workspace-id hare \\
+          --managed-input-id monday
 
   - Delete it without asking for confirmation.
 
-      $ fico decision platform managed-input delete --workspace-id hare --managed-input-id monday --yes
+      $ fico decision platform managed-input delete --workspace-id hare \\
+          --managed-input-id monday --yes
 ",
 )]
 pub(crate) struct Delete {
@@ -222,11 +232,13 @@ Examples:
 
   - Get the managed input `monday` of the workspace `hare`.
 
-      $ fico decision platform managed-input get --workspace-id hare --managed-input-id monday
+      $ fico decision platform managed-input get --workspace-id hare \\
+          --managed-input-id monday
 
   - Get it and save it to `monday.json`.
 
-      $ fico decision platform managed-input get --workspace-id hare --managed-input-id monday --output monday.json
+      $ fico decision platform managed-input get --workspace-id hare \\
+          --managed-input-id monday --output monday.json
 ",
 )]
 pub(crate) struct Get {
@@ -281,9 +293,11 @@ Examples:
 
       $ fico decision platform managed-input list --workspace-id hare
 
-  - List them with the profile `staging`, and save them to `managed-inputs.json`.
+  - List them with the profile `staging`, and save them to
+    `managed-inputs.json`.
 
-      $ fico decision platform managed-input list --workspace-id hare --profile staging --output managed-inputs.json
+      $ fico decision platform managed-input list --workspace-id hare \\
+          --profile staging --output managed-inputs.json
 ",
 )]
 pub(crate) struct List {
@@ -321,11 +335,14 @@ Examples:
 
   - Rename the managed input `monday` of the workspace `hare`.
 
-      $ fico decision platform managed-input update --workspace-id hare --managed-input-id monday --name \"Monday orders\"
+      $ fico decision platform managed-input update --workspace-id hare \\
+          --managed-input-id monday --name \"Monday orders\"
 
   - Change its name and its description at once.
 
-      $ fico decision platform managed-input update --workspace-id hare --managed-input-id monday --name \"Monday orders\" --description \"The orders of a Monday in October\"
+      $ fico decision platform managed-input update --workspace-id hare \\
+          --managed-input-id monday --name \"Monday orders\" \\
+          --description \"The orders of a Monday in October\"
 ",
 )]
 pub(crate) struct Update {

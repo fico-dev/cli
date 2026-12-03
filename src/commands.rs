@@ -25,7 +25,7 @@ pub(crate) mod version;
 /// platform. Commands print their result as JSON on stdout, and their
 /// messages on stderr.
 #[derive(Parser)]
-#[command(name = "fico", after_long_help = "Made by FICO with ❤️")]
+#[command(name = "fico")]
 pub(crate) struct Cli {
     /// Print the version, as `fico version` does.
     #[arg(long, short = 'v')]
@@ -52,9 +52,11 @@ pub(crate) enum Root {
     Version(version::Version),
 }
 
-/// The root command, `fico`, as the derive types build it.
+/// The root command, `fico`, as the derive types build it, with its
+/// epilog, dim and italic: a `--` line, an empty line, and "Made by FICO®
+/// with ❤️".
 pub(crate) fn command() -> Command {
-    Cli::command()
+    Cli::command().after_long_help(crate::message::epilog("--\n\nMade by FICO® with ❤️"))
 }
 
 /// Runs `command`.

@@ -87,7 +87,8 @@ Examples:
   - Serve over HTTP on every interface, for clients that reach it as
     `mcp.example.com`.
 
-      $ fico mcp serve --transport http --host 0.0.0.0 --allowed-host mcp.example.com
+      $ fico mcp serve --transport http --host 0.0.0.0 \\
+          --allowed-host mcp.example.com
 ",
 )]
 pub(crate) struct Serve {
@@ -223,7 +224,7 @@ impl Serve {
 async fn provider(home: &Path, profile: &Profile, quiet: bool) -> Result<Option<ProfileProvider>> {
     let config = Config::load(home).await.map_err(|error| match error {
         fico_sdk::Error::Invalid { reason, .. } => {
-            Error::Failed(format!("{}.", crate::capitalize(&reason)))
+            Error::Failed(format!("{}.", message::capitalize(&reason)))
         }
         error => error.into(),
     })?;
@@ -236,7 +237,7 @@ async fn provider(home: &Path, profile: &Profile, quiet: bool) -> Result<Option<
         // The SDK's reason says what is wrong, e.g. that `FICO_ENDPOINT` is
         // not a valid endpoint.
         Err(fico_sdk::Error::Invalid { reason, .. }) => {
-            return Err(Error::Failed(format!("{}.", crate::capitalize(&reason))));
+            return Err(Error::Failed(format!("{}.", message::capitalize(&reason))));
         }
         Err(fico_sdk::Error::Profile {
             profile,

@@ -71,15 +71,16 @@ Give a scenario to `--scenarios` as a JSON object, or several as a JSON array, i
 file with `@FILE`. Repeat the option to add more. A scenario has these fields:
 
   - `instance_id`: ID of the environment to run. Required.
-  - `scenario_input`: the input, an object with `scenario_input_type` and \
-`scenario_input_data`. Required. By type, the data is:
+  - `scenario_input`: the input, an object with `scenario_input_type` and
+    `scenario_input_data`. Required. By type, the data is:
       - `input_set`: the ID of an input set.
       - `input`: a list of IDs of managed inputs, which become a new input set.
-      - `new`: a list of JSON inputs, uploaded as new managed inputs of a new input set.
-  - `scenario_id`: ID of the scenario, unique in the test. By default `scenario-<n>`, where \
-`<n>` is its position in the list, from 1.
-  - `configuration`: the options to try, each with its `name` and a list of `values`. Without \
-it, each input runs once, with no options.
+      - `new`: a list of JSON inputs, uploaded as new managed inputs of a new
+        input set.
+  - `scenario_id`: ID of the scenario, unique in the test. By default
+    `scenario-<n>`, where `<n>` is its position in the list, from 1.
+  - `configuration`: the options to try, each with its `name` and a list of
+    `values`. Without it, each input runs once, with no options.
 
 This scenario runs the environment `production` on each input of the input set `storms`, once \
 with the option `solve.duration` at `5s` and once at `10s`:
@@ -97,21 +98,31 @@ with the option `solve.duration` at `5s` and once at `10s`:
     after_long_help = "\
 Examples:
 
-  - Create a scenario test of the workspace `hare` that runs the environment `production` on the input set `storms`.
+  - Create a scenario test of the workspace `hare` that runs the environment
+    `production` on the input set `storms`.
 
-      $ fico decision platform scenario create --workspace-id hare --scenarios '{\"instance_id\": \"production\", \"scenario_input\": {\"scenario_input_type\": \"input_set\", \"scenario_input_data\": \"storms\"}}'
+      $ fico decision platform scenario create --workspace-id hare \\
+          --scenarios '{\"instance_id\": \"production\", \"scenario_input\":
+            {\"scenario_input_type\": \"input_set\", \"scenario_input_data\":
+            \"storms\"}}'
 
-  - Create the scenario test `storm-season` from the scenarios in `storms.json` and `heatwaves.json`.
+  - Create the scenario test `storm-season` from the scenarios in `storms.json`
+    and `heatwaves.json`.
 
-      $ fico decision platform scenario create --workspace-id hare --scenario-id storm-season --name \"Storm season\" --scenarios @storms.json --scenarios @heatwaves.json
+      $ fico decision platform scenario create --workspace-id hare \\
+          --scenario-id storm-season --name \"Storm season\" \\
+          --scenarios @storms.json --scenarios @heatwaves.json
 
-  - Create a scenario test, wait at most 10 minutes for it to finish, then print it with its runs.
+  - Create a scenario test, wait at most 10 minutes for it to finish, then print
+    it with its runs.
 
-      $ fico decision platform scenario create --workspace-id hare --scenarios @scenarios.json --wait --timeout 600
+      $ fico decision platform scenario create --workspace-id hare \\
+          --scenarios @scenarios.json --wait --timeout 600
 
   - Create a scenario test that runs each run three times.
 
-      $ fico decision platform scenario create --workspace-id hare --scenarios @scenarios.json --repetitions 2
+      $ fico decision platform scenario create --workspace-id hare \\
+          --scenarios @scenarios.json --repetitions 2
 ",
 )]
 pub(crate) struct Create {
@@ -203,17 +214,22 @@ impl Create {
     after_long_help = "\
 Examples:
 
-  - Delete the scenario test `storms` of the workspace `hare`, after confirming it.
+  - Delete the scenario test `storms` of the workspace `hare`, after confirming
+    it.
 
-      $ fico decision platform scenario delete --workspace-id hare --scenario-id storms
+      $ fico decision platform scenario delete --workspace-id hare \\
+          --scenario-id storms
 
-  - Delete the scenario test `storms` of the workspace `hare` without asking for confirmation.
+  - Delete the scenario test `storms` of the workspace `hare` without asking for
+    confirmation.
 
-      $ fico decision platform scenario delete --workspace-id hare --scenario-id storms --yes
+      $ fico decision platform scenario delete --workspace-id hare \\
+          --scenario-id storms --yes
 
   - Delete it, then wait at most 10 minutes until it and its runs are gone.
 
-      $ fico decision platform scenario delete --workspace-id hare --scenario-id storms --yes --wait --timeout 600
+      $ fico decision platform scenario delete --workspace-id hare \\
+          --scenario-id storms --yes --wait --timeout 600
 ",
 )]
 pub(crate) struct Delete {
@@ -293,11 +309,14 @@ Examples:
 
   - Get the scenario test `storms` of the workspace `hare`.
 
-      $ fico decision platform scenario get --workspace-id hare --scenario-id storms
+      $ fico decision platform scenario get --workspace-id hare \\
+          --scenario-id storms
 
-  - Wait at most 10 minutes for the scenario test `storms` to finish, then save it to `storms.json`.
+  - Wait at most 10 minutes for the scenario test `storms` to finish, then save
+    it to `storms.json`.
 
-      $ fico decision platform scenario get --workspace-id hare --scenario-id storms --wait --timeout 600 --output storms.json
+      $ fico decision platform scenario get --workspace-id hare \\
+          --scenario-id storms --wait --timeout 600 --output storms.json
 ",
 )]
 pub(crate) struct Get {
@@ -361,7 +380,8 @@ Examples:
 
   - Save the list of scenario tests of the workspace `hare` to `scenarios.json`.
 
-      $ fico decision platform scenario list --workspace-id hare --output scenarios.json
+      $ fico decision platform scenario list --workspace-id hare \\
+          --output scenarios.json
 ",
 )]
 pub(crate) struct List {
@@ -400,7 +420,8 @@ Examples:
 
   - Get the metadata of the scenario test `storms` of the workspace `hare`.
 
-      $ fico decision platform scenario metadata --workspace-id hare --scenario-id storms
+      $ fico decision platform scenario metadata --workspace-id hare \\
+          --scenario-id storms
 ",
 )]
 pub(crate) struct Metadata {
@@ -453,11 +474,14 @@ Examples:
 
   - Rename the scenario test `storms` of the workspace `hare`.
 
-      $ fico decision platform scenario update --workspace-id hare --scenario-id storms --name \"Storm season\"
+      $ fico decision platform scenario update --workspace-id hare \\
+          --scenario-id storms --name \"Storm season\"
 
-  - Change the description of the scenario test `storms` of the workspace `hare`.
+  - Change the description of the scenario test `storms` of the workspace
+    `hare`.
 
-      $ fico decision platform scenario update --workspace-id hare --scenario-id storms --description \"Routes in the autumn storms\"
+      $ fico decision platform scenario update --workspace-id hare \\
+          --scenario-id storms --description \"Routes in the autumn storms\"
 ",
 )]
 pub(crate) struct Update {

@@ -73,12 +73,14 @@ Examples:
   - Create the build `v1` of the workspace `hare`, with a name and a
     description.
 
-      $ fico decision platform build create --workspace-id hare --build-id v1 --name \"v1.0.0\" --description \"First release\"
+      $ fico decision platform build create --workspace-id hare --build-id v1 \\
+          --name \"v1.0.0\" --description \"First release\"
 
   - Create the build `v1` of the workspace `hare`, or get it if it already
     exists.
 
-      $ fico decision platform build create --workspace-id hare --build-id v1 --exist-ok
+      $ fico decision platform build create --workspace-id hare --build-id v1 \\
+          --exist-ok
 ",
 )]
 pub(crate) struct Create {
@@ -158,9 +160,11 @@ Examples:
 
       $ fico decision platform build delete --workspace-id hare --build-id v1
 
-  - Delete the build `v1` of the workspace `hare` without asking for confirmation.
+  - Delete the build `v1` of the workspace `hare` without asking for
+    confirmation.
 
-      $ fico decision platform build delete --workspace-id hare --build-id v1 --yes
+      $ fico decision platform build delete --workspace-id hare --build-id v1 \\
+          --yes
 ",
 )]
 pub(crate) struct Delete {
@@ -274,7 +278,8 @@ Examples:
 
   - Get the build `v1` of the workspace `hare`, and save it to `v1.json`.
 
-      $ fico decision platform build get --workspace-id hare --build-id v1 --output v1.json
+      $ fico decision platform build get --workspace-id hare --build-id v1 \\
+          --output v1.json
 ",
 )]
 pub(crate) struct Get {
@@ -326,7 +331,8 @@ Examples:
 
   - List the builds of the workspace `hare`, and save them to `builds.json`.
 
-      $ fico decision platform build list --workspace-id hare --output builds.json
+      $ fico decision platform build list --workspace-id hare \\
+          --output builds.json
 ",
 )]
 pub(crate) struct List {
@@ -365,15 +371,18 @@ Examples:
 
   - Rename the build `v1` of the workspace `hare`.
 
-      $ fico decision platform build update --workspace-id hare --build-id v1 --name \"v1.0.1\"
+      $ fico decision platform build update --workspace-id hare --build-id v1 \\
+          --name \"v1.0.1\"
 
   - Describe the build `v1` of the workspace `hare`.
 
-      $ fico decision platform build update --workspace-id hare --build-id v1 --description \"First release\"
+      $ fico decision platform build update --workspace-id hare --build-id v1 \\
+          --description \"First release\"
 
   - Rename and describe the build `v1` of the workspace `hare`.
 
-      $ fico decision platform build update --workspace-id hare --build-id v1 --name \"v1.0.1\" --description \"First release, with fixes\"
+      $ fico decision platform build update --workspace-id hare --build-id v1 \\
+          --name \"v1.0.1\" --description \"First release, with fixes\"
 ",
 )]
 pub(crate) struct Update {

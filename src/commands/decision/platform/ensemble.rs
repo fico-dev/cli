@@ -70,22 +70,26 @@ pub(crate) struct Address {
     args = options::general(),
     after_long_help = r#"Examples:
 
-  - Create the ensemble definition `fast-or-cheap` of the workspace `hare`, which runs the
-    environment `prod` with the option `duration` at `5s` and at `60s`, and keeps the result
-    with the lowest `$.result.value`.
+  - Create the ensemble definition `fast-or-cheap` of the workspace `hare`,
+    which runs the environment `prod` with the option `duration` at `5s` and at
+    `60s`, and keeps the result with the lowest `$.result.value`.
 
-      $ fico decision platform ensemble create --workspace-id hare --ensemble-id fast-or-cheap \
-          --run-groups '{"id": "fast", "instance_id": "prod", "options": {"duration": "5s"}}' \
-          --run-groups '{"id": "slow", "instance_id": "prod", "options": {"duration": "60s"}}' \
-          --rules '{"id": "cost", "statistics_path": "$.result.value", "objective": "minimize",
-            "tolerance": {"value": 0.05, "type": "relative"}, "index": 0}'
+      $ fico decision platform ensemble create --workspace-id hare \
+          --ensemble-id fast-or-cheap \
+          --run-groups '{"id": "fast", "instance_id": "prod", "options":
+            {"duration": "5s"}}' \
+          --run-groups '{"id": "slow", "instance_id": "prod", "options":
+            {"duration": "60s"}}' \
+          --rules '{"id": "cost", "statistics_path": "$.result.value",
+            "objective": "minimize", "tolerance": {"value": 0.05, "type":
+            "relative"}, "index": 0}'
 
-  - Create an ensemble definition with a name and a description, from the JSON arrays in
-    `run-groups.json` and `rules.json`.
+  - Create an ensemble definition with a name and a description, from the JSON
+    arrays in `run-groups.json` and `rules.json`.
 
-      $ fico decision platform ensemble create --workspace-id hare --name "Fast or cheap" \
-          --description "Picks the cheapest plan." --run-groups @run-groups.json \
-          --rules @rules.json
+      $ fico decision platform ensemble create --workspace-id hare \
+          --name "Fast or cheap" --description "Picks the cheapest plan." \
+          --run-groups @run-groups.json --rules @rules.json
 "#,
 )]
 pub(crate) struct Create {
@@ -156,15 +160,16 @@ impl Create {
     after_long_help = "\
 Examples:
 
-  - Delete the ensemble definition `fast-or-cheap` of the workspace `hare`, after a
-    confirmation.
+  - Delete the ensemble definition `fast-or-cheap` of the workspace `hare`,
+    after a confirmation.
 
-      $ fico decision platform ensemble delete --workspace-id hare --ensemble-id fast-or-cheap
+      $ fico decision platform ensemble delete --workspace-id hare \\
+          --ensemble-id fast-or-cheap
 
   - Delete it without asking for confirmation, as in a script.
 
-      $ fico decision platform ensemble delete --workspace-id hare --ensemble-id fast-or-cheap \\
-          --yes
+      $ fico decision platform ensemble delete --workspace-id hare \\
+          --ensemble-id fast-or-cheap --yes
 ",
 )]
 pub(crate) struct Delete {
@@ -224,12 +229,13 @@ Examples:
 
   - Get the ensemble definition `fast-or-cheap` of the workspace `hare`.
 
-      $ fico decision platform ensemble get --workspace-id hare --ensemble-id fast-or-cheap
+      $ fico decision platform ensemble get --workspace-id hare \\
+          --ensemble-id fast-or-cheap
 
   - Save it to `fast-or-cheap.json`.
 
-      $ fico decision platform ensemble get --workspace-id hare --ensemble-id fast-or-cheap \\
-          --output fast-or-cheap.json
+      $ fico decision platform ensemble get --workspace-id hare \\
+          --ensemble-id fast-or-cheap --output fast-or-cheap.json
 ",
 )]
 pub(crate) struct Get {
@@ -281,7 +287,8 @@ Examples:
 
   - Save the list to `ensembles.json`.
 
-      $ fico decision platform ensemble list --workspace-id hare --output ensembles.json
+      $ fico decision platform ensemble list --workspace-id hare \\
+          --output ensembles.json
 ",
 )]
 pub(crate) struct List {
@@ -320,12 +327,13 @@ Examples:
 
   - Rename the ensemble definition `fast-or-cheap` of the workspace `hare`.
 
-      $ fico decision platform ensemble update --workspace-id hare --ensemble-id fast-or-cheap \\
-          --name \"Fast or cheap\"
+      $ fico decision platform ensemble update --workspace-id hare \\
+          --ensemble-id fast-or-cheap --name \"Fast or cheap\"
 
   - Change its description.
 
-      $ fico decision platform ensemble update --workspace-id hare --ensemble-id fast-or-cheap \\
+      $ fico decision platform ensemble update --workspace-id hare \\
+          --ensemble-id fast-or-cheap \\
           --description \"Picks the cheapest plan, then the fastest.\"
 ",
 )]
