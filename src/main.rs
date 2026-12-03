@@ -21,6 +21,7 @@ mod browser;
 mod cli;
 mod commands;
 mod error;
+mod installation;
 mod message;
 mod options;
 

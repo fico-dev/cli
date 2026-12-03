@@ -42,10 +42,8 @@ Environment variables:
   FICO_INSTALL_BASE_URL  Download the latest release from this URL instead of
                          GitHub, and version V from its v<V>/.
 
-To uninstall, delete \$HOME/.fico/bin, which keeps your profiles, or all of
-\$HOME/.fico. Then remove the two lines that start with "$MARKER"
-from ~/.bashrc, ~/.bash_profile and ~/.zshrc, and delete
-~/.config/fish/conf.d/fico.fish.
+To update, run: fico update
+To uninstall, run: fico uninstall. It keeps your profiles, unless --all.
 EOF
 }
 
