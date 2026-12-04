@@ -22,6 +22,13 @@ With [uv](https://docs.astral.sh/uv/):
 uv tool install fico-cli
 ```
 
+With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall), which
+installs the release's binary:
+
+```bash
+cargo binstall fico-cli
+```
+
 ### Downloaded by hand
 
 The ways above install `fico` ready to run. An archive that a browser
@@ -64,8 +71,11 @@ fico update
 ```
 
 It updates a `fico` that the install script installed to the latest release.
-`fico update --version 0.1.0` installs that version instead. With uv, run
-`uv tool upgrade fico-cli`.
+`fico update --version 0.1.0` installs that version instead. Any other `fico`
+updates the way it was installed, as `fico update` says:
+
+- uv: `uv tool upgrade fico-cli`
+- cargo-binstall: `cargo binstall fico-cli`
 
 ### Uninstall
 
@@ -75,8 +85,11 @@ fico uninstall
 
 It deletes `fico` and takes it out of your `PATH`, and keeps your profiles in
 `$HOME/.fico`. `fico uninstall --all` deletes them too, but not other files in
-that directory. With uv, run
-`uv tool uninstall fico-cli`.
+that directory. Any other `fico` uninstalls the way it was installed, as
+`fico uninstall` says:
+
+- uv: `uv tool uninstall fico-cli`
+- cargo-binstall: `cargo uninstall fico-cli`
 
 ## Getting started
 
