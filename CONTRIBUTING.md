@@ -122,6 +122,13 @@ To retry a failed release, re-run the run's
 failed jobs. Re-running all of them, or pushing again, publishes again, which
 fails once crates.io or PyPI has the version.
 
+Before anything is published, the `attest` job attests each archive, wheel
+and package with [`actions/attest`](https://github.com/actions/attest): a
+signed record of the commit and the run that built it, which
+`gh attestation verify <file> --repo fico-dev/cli` checks. It runs in its own
+job, since the build jobs have no token. The macOS build also checks that the
+binary's code signature is valid, without which Apple Silicon doesn't run it.
+
 `pyproject.toml` is the `fico-cli` package on PyPI, which
 `uv tool install fico-cli` installs. maturin builds a wheel per platform that
 holds only the `fico` binary, with the version from `Cargo.toml`: `0.2.0-rc.1`

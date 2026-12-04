@@ -39,6 +39,17 @@ sudo apt install ./fico-<version>-linux-amd64.deb
 sudo dnf install ./fico-<version>-linux-amd64.rpm
 ```
 
+### Verify a download
+
+Each release's archives, wheels and packages have a
+[build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds),
+which ties the file to the commit and the workflow run that built it. Check
+one with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify fico-<version>-linux-amd64.deb --repo fico-dev/cli
+```
+
 ### Downloaded by hand
 
 The ways above install `fico` ready to run. An archive that a browser
