@@ -47,8 +47,8 @@ const DATA: [&str; 4] = ["config.yaml", "auth", "cache", "decision"];
 /// deleted and the startup files it changed.
 ///
 /// Only a `fico` that the install script or `just install` installed
-/// uninstalls itself. One that uv, pip or cargo installed uninstalls with
-/// them: the command says how.
+/// uninstalls itself. One that uv, pip, cargo, Homebrew, winget, apt or dnf
+/// installed uninstalls with them: the command says how.
 #[derive(Args)]
 #[command(
     args = options::general(),

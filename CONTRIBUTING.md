@@ -67,7 +67,7 @@ just install      # scripts/build.sh --release --install → $HOME/.fico/bin/fic
 ```
 
 `scripts/build.sh --help` lists its options: `--release`, `--target`,
-`--sdk`, `--install`, `--package` and `--no-build`.
+`--sdk`, `--install`, `--package`, `--deb`, `--rpm` and `--no-build`.
 
 ## Pre-push hooks
 
@@ -114,12 +114,20 @@ builds `fico` for every platform that the install scripts serve, publishes the
 crate to crates.io and the wheels to PyPI, then tags the commit and creates a
 GitHub release with generated notes. The release holds what the
 [install scripts](README.md#install) download: the archives, `SHA256SUMS`,
-`install.sh` and `install.ps1`. `fico update` reads the same assets: it
+`install.sh` and `install.ps1`. It also holds the `.deb` and `.rpm`
+packages, which `SHA256SUMS` lists too. `fico update` reads the same assets: it
 finds the latest version in `SHA256SUMS`, then runs the latest `install.sh`
 or `install.ps1` with `--version`, so keep their names and options working.
 To retry a failed release, re-run the run's
 failed jobs. Re-running all of them, or pushing again, publishes again, which
 fails once crates.io or PyPI has the version.
+
+Before anything is published, the `attest` job attests each archive, wheel
+and package with [`actions/attest`](https://github.com/actions/attest): a
+signed record of the commit and the run that built it, which
+`gh attestation verify <file> --repo fico-dev/cli` checks. It runs in its own
+job, since the build jobs have no token. The macOS build also checks that the
+binary's code signature is valid, without which Apple Silicon doesn't run it.
 
 `pyproject.toml` is the `fico-cli` package on PyPI, which
 `uv tool install fico-cli` installs. maturin builds a wheel per platform that
@@ -168,6 +176,57 @@ rustup target add x86_64-unknown-linux-gnu
 uv run --group release maturin build --locked --release --target x86_64-unknown-linux-gnu --zig --compatibility manylinux2014 --out dist
 scripts/build.sh --release --target x86_64-unknown-linux-gnu --no-build --package
 ```
+
+The musl builds also go into the `.deb` and `.rpm` packages, which install
+`fico` to `/usr/bin`. The musl binary is static, so they depend on no other
+package. `[package.metadata.deb]` and `[package.metadata.generate-rpm]` in
+`Cargo.toml` describe them, and `scripts/build.sh --deb --rpm` builds them
+with [cargo-deb](https://github.com/kornelski/cargo-deb) and
+[cargo-generate-rpm](https://github.com/cat-in-136/cargo-generate-rpm), at the
+versions that the workflow installs, which Dependabot doesn't update. An rpm
+version can't have `-`, so `0.2.0-rc.1` becomes `0.2.0~rc.1` in both
+packages, which orders it before `0.2.0`. After building a musl wheel as
+above:
+
+```bash
+cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+scripts/build.sh --release --target x86_64-unknown-linux-musl --no-build --deb --rpm
+```
+
+### Homebrew and winget
+
+Once the GitHub release exists, a stable release also goes to Homebrew and
+winget. Pre-releases don't, since both would offer one as the latest version.
+
+- `publish-homebrew` pushes the formula to `Formula/fico.rb` in
+  [`fico-dev/homebrew-tap`](https://github.com/fico-dev/homebrew-tap), which
+  is generated, so it's only edited here. `packaging/homebrew/fico.rb` is its
+  template, valid Ruby with placeholders such as `@VERSION@`, and
+  `scripts/homebrew-formula.sh` fills them in from the release's
+  `SHA256SUMS`, failing if any is left. It uses the macOS build and, on
+  Linux, the static musl builds. To see the formula of a release:
+  `scripts/homebrew-formula.sh 0.1.0 SHA256SUMS`.
+- `publish-winget` runs [komac](https://github.com/russellbanks/Komac), which
+  writes the version's manifests from the last version's and the Windows
+  zips, and opens a PR to
+  [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs) from a
+  bot account's fork. Microsoft's checks then scan the zips, and a moderator
+  merges the PR. It skips with a warning while `FICO.CLI` isn't in winget-pkgs (a 404), and
+  fails on any other error from that check, such as an expired token.
+
+Their credentials are in the `release` environment, which only `main` may
+use. Each job skips with a warning until its credentials exist:
+
+| Name | Kind | What |
+| --- | --- | --- |
+| `HOMEBREW_APP_CLIENT_ID` | Variable | The client ID of the GitHub App that pushes to the tap. |
+| `HOMEBREW_APP_PRIVATE_KEY` | Secret | A private key of that App. |
+| `WINGET_TOKEN` | Secret | The bot account's classic token, with only the `public_repo` scope: komac can't open the PR with a fine-grained token. |
+
+The workflow downloads komac by version and SHA-256, which Dependabot doesn't
+update. To update it, set `KOMAC_VERSION` and `KOMAC_SHA256` in
+`publish-winget` to the new release and the SHA-256 of its
+`komac-<version>-x86_64-unknown-linux-gnu.tar.gz`.
 
 ## Style
 

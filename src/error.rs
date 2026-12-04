@@ -106,7 +106,8 @@ pub(crate) fn needs_login(error: Error, profile: Option<&str>) -> Error {
 pub(crate) fn report(error: Error) {
     let profile = env::var(fico_sdk::config::PROFILE_ENV).ok();
     let error = needs_login(error, profile.as_deref());
-    fail(&error, debug());
+    // The command then returns `Error::Reported`, which sets the exit code.
+    let _ = fail(&error, debug());
 }
 
 /// Prints `error` with ❌, and with `--debug` an SDK error's request and

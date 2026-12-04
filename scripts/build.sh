@@ -7,13 +7,17 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: scripts/build.sh [--release] [--target TRIPLE] [--sdk PATH] [--install] [--package] [--no-build]
+Usage: scripts/build.sh [--release] [--target TRIPLE] [--sdk PATH] [--install] [--package] [--deb] [--rpm] [--no-build]
 
   --release        Optimized build. Default: debug.
   --target TRIPLE  Build for TRIPLE. Default: the host.
   --sdk PATH       Build against a local rust-sdk checkout instead of crates.io's fico-sdk.
   --install        Copy the binary to $FICO_HOME/bin (default: $HOME/.fico/bin).
   --package        Write dist/fico-<version>-<os>-<arch>.tar.gz (.zip on Windows) and its .sha256.
+  --deb            Write dist/fico-<version>-linux-<arch>.deb and its .sha256, with cargo-deb.
+                   Needs --release and a Linux target.
+  --rpm            Write dist/fico-<version>-linux-<arch>.rpm and its .sha256, with
+                   cargo-generate-rpm. Needs --release and a Linux target.
   --no-build       Don't build: install or package the binary that an earlier build left.
 EOF
 }
@@ -43,6 +47,8 @@ TARGET=""
 SDK=""
 INSTALL=false
 PACKAGE=false
+DEB=false
+RPM=false
 NO_BUILD=false
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -63,6 +69,8 @@ while [ $# -gt 0 ]; do
             ;;
         --install) INSTALL=true ;;
         --package) PACKAGE=true ;;
+        --deb) DEB=true ;;
+        --rpm) RPM=true ;;
         --no-build) NO_BUILD=true ;;
         -h|--help)
             usage
@@ -72,9 +80,19 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+# The packages that need the crate's version and the release's platform.
+PACKAGES=false
+if [ "$PACKAGE" = true ] || [ "$DEB" = true ] || [ "$RPM" = true ]; then
+    PACKAGES=true
+fi
 if [ "$NO_BUILD" = true ]; then
-    [ "$INSTALL" = true ] || [ "$PACKAGE" = true ] || usage_error "'--no-build' needs '--install' or '--package'."
+    [ "$INSTALL" = true ] || [ "$PACKAGES" = true ] ||
+        usage_error "'--no-build' needs '--install', '--package', '--deb' or '--rpm'."
     [ -z "$SDK" ] || usage_error "'--sdk' does nothing with '--no-build'."
+fi
+# cargo-deb and cargo-generate-rpm look for the release binary.
+if [ "$DEB" = true ] || [ "$RPM" = true ]; then
+    [ "$RELEASE" = true ] || usage_error "'--deb' and '--rpm' need '--release'."
 fi
 
 # Ensure we are operating from the root of the repository.
@@ -106,10 +124,10 @@ else
     CARGO_ARGS+=(--locked)
 fi
 
-# `--package` names the archive after the crate's version, and `--no-build`
-# looks for the binary in cargo's target dir, which `build.target-dir` or
+# The packages are named after the crate's version, and `--no-build` looks
+# for the binary in cargo's target dir, which `build.target-dir` or
 # CARGO_TARGET_DIR can move. JSON escapes the backslashes of Windows paths.
-if [ "$PACKAGE" = true ] || [ "$NO_BUILD" = true ]; then
+if [ "$PACKAGES" = true ] || [ "$NO_BUILD" = true ]; then
     METADATA="$(cargo metadata --no-deps --format-version 1)" || error "Could not read the crate's metadata."
     VERSION="$(printf '%s\n' "$METADATA" | sed -n 's/.*"name":"fico-cli","version":"\([^"]*\)".*/\1/p')"
     TARGET_DIR="$(printf '%s\n' "$METADATA" | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')"
@@ -121,7 +139,7 @@ if [ "$PACKAGE" = true ] || [ "$NO_BUILD" = true ]; then
 fi
 
 # Before the build, so that a target without an archive fails early.
-if [ "$PACKAGE" = true ]; then
+if [ "$PACKAGES" = true ]; then
     # The archive's name gives the platform the install scripts look for, e.g.
     # fico-0.1.0-linux-amd64-gnu.tar.gz or fico-0.1.0-windows-arm64.zip.
     TRIPLE="$TARGET"
@@ -142,7 +160,36 @@ if [ "$PACKAGE" = true ]; then
         windows-*) ARCHIVE="fico-$VERSION-$PLATFORM.zip" ;;
         *) ARCHIVE="fico-$VERSION-$PLATFORM.tar.gz" ;;
     esac
+    # The .deb and .rpm are named by architecture only, such as
+    # fico-0.1.0-linux-amd64.deb.
+    if [ "$DEB" = true ] || [ "$RPM" = true ]; then
+        case "$PLATFORM" in
+            linux-*) LINUX_ARCH="${PLATFORM#linux-}" && LINUX_ARCH="${LINUX_ARCH%-*}" ;;
+            *) error "'--deb' and '--rpm' need a Linux target, not '$TRIPLE'." ;;
+        esac
+    fi
+    if [ "$DEB" = true ]; then
+        command -v cargo-deb > /dev/null || error "'--deb' needs cargo-deb: cargo install --locked cargo-deb@3.8.0"
+    fi
+    if [ "$RPM" = true ]; then
+        command -v cargo-generate-rpm > /dev/null ||
+            error "'--rpm' needs cargo-generate-rpm: cargo install --locked cargo-generate-rpm@0.21.1"
+    fi
 fi
+
+# Writes dist/$1.sha256, as `<hash>  <file>`, by hand, since Git Bash's
+# sha256sum marks the file with `*`.
+write_sha256() {
+    local hash
+    if command -v sha256sum > /dev/null; then
+        hash="$(sha256sum "dist/$1")"
+    else
+        hash="$(shasum -a 256 "dist/$1")"
+    fi
+    [ -n "$hash" ] || error "Could not hash 'dist/$1'."
+    printf '%s  %s\n' "${hash%% *}" "$1" > "dist/$1.sha256" || error "Could not write 'dist/$1.sha256'."
+    echo "✅ Wrote dist/$1.sha256."
+}
 
 if [ "$NO_BUILD" = true ]; then
     # Where cargo leaves the binary, without `build.target` in cargo's config.
@@ -222,16 +269,38 @@ if [ "$PACKAGE" = true ]; then
             ;;
     esac
     echo "✅ Packaged dist/$ARCHIVE."
+    write_sha256 "$ARCHIVE"
+fi
 
-    # Written by hand as `<hash>  <file>`, since Git Bash's sha256sum marks the
-    # file with `*`.
-    if command -v sha256sum > /dev/null; then
-        HASH="$(sha256sum "dist/$ARCHIVE")"
-    else
-        HASH="$(shasum -a 256 "dist/$ARCHIVE")"
-    fi
-    [ -n "$HASH" ] || error "Could not hash 'dist/$ARCHIVE'."
-    printf '%s  %s\n' "${HASH%% *}" "$ARCHIVE" > "dist/$ARCHIVE.sha256" ||
-        error "Could not write 'dist/$ARCHIVE.sha256'."
-    echo "✅ Wrote dist/$ARCHIVE.sha256."
+# cargo-deb and cargo-generate-rpm find the binary in cargo's target dir, as
+# `--no-build` does, under the target's directory when `--target` is given.
+PACKAGE_ARGS=()
+if [ -n "$TARGET" ]; then
+    PACKAGE_ARGS+=(--target "$TARGET")
+fi
+
+if [ "$DEB" = true ]; then
+    DEB_FILE="fico-$VERSION-linux-$LINUX_ARCH.deb"
+    mkdir -p dist || error "Could not create 'dist'."
+    rm -f "dist/$DEB_FILE" "dist/$DEB_FILE.sha256"
+    # The release build is stripped already, and the host's strip may not
+    # read another architecture's binary.
+    cargo deb --no-build --no-strip ${PACKAGE_ARGS[@]+"${PACKAGE_ARGS[@]}"} --output "dist/$DEB_FILE" > /dev/null ||
+        error "Could not write 'dist/$DEB_FILE'."
+    echo "✅ Packaged dist/$DEB_FILE."
+    write_sha256 "$DEB_FILE"
+fi
+
+if [ "$RPM" = true ]; then
+    RPM_FILE="fico-$VERSION-linux-$LINUX_ARCH.rpm"
+    mkdir -p dist || error "Could not create 'dist'."
+    rm -f "dist/$RPM_FILE" "dist/$RPM_FILE.sha256"
+    # An rpm version can't have `-`, so a pre-release such as 0.2.0-rc.1
+    # becomes 0.2.0~rc.1, which rpm orders before 0.2.0, as cargo-deb does
+    # for the .deb.
+    RPM_VERSION="$(printf '%s' "$VERSION" | tr '-' '~')"
+    cargo generate-rpm ${PACKAGE_ARGS[@]+"${PACKAGE_ARGS[@]}"} --set-metadata "version = \"$RPM_VERSION\"" \
+        --output "dist/$RPM_FILE" || error "Could not write 'dist/$RPM_FILE'."
+    echo "✅ Packaged dist/$RPM_FILE."
+    write_sha256 "$RPM_FILE"
 fi

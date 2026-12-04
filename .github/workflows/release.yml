@@ -80,7 +80,8 @@ jobs:
   # 2.28 (aarch64), the oldest that install.sh installs them on, and checks
   # that the binary needs no newer glibc than its wheel's tag says; the musl
   # builds are static. maturin and zig come from the `release` group in
-  # pyproject.toml.
+  # pyproject.toml. The musl builds also go into the .deb and .rpm
+  # packages: they are static, so the packages need no other package.
   #
   # The build jobs have no token, because the build runs the dependencies'
   # build scripts and macros, and any of them could read a token in the job.
@@ -99,8 +100,10 @@ jobs:
             compatibility: manylinux_2_28
           - target: x86_64-unknown-linux-musl
             compatibility: musllinux_1_2
+            linux-packages: true
           - target: aarch64-unknown-linux-musl
             compatibility: musllinux_1_2
+            linux-packages: true
     steps:
       # Besides the build's hosts, the job reaches the `uv` release and the
       # Python that uv installs (releases.astral.sh, or GitHub's release
@@ -155,6 +158,30 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
 
+      # The versions that `scripts/build.sh` names, which Dependabot doesn't
+      # update.
+      - name: install cargo-deb and cargo-generate-rpm
+        if: matrix.linux-packages
+        run: cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+
+      - name: build the .deb and .rpm packages
+        if: matrix.linux-packages
+        run: bash scripts/build.sh --release --target "$TARGET" --no-build --deb --rpm
+        env:
+          TARGET: ${{ matrix.target }}
+
+      # dpkg and rpm read each package back, as they would to install it.
+      - name: check the .deb and .rpm packages
+        if: matrix.linux-packages
+        run: |
+          for deb in dist/*.deb; do
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb"
+          done
+          for rpm in dist/*.rpm; do
+            rpm --query --info --list --package "$rpm"
+          done
+
       - name: upload the wheel
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -162,6 +189,8 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+      # With the musl builds' .deb and .rpm packages, whose names also start
+      # with `fico-`.
       - name: upload the archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -223,6 +252,13 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
 
+      # Apple Silicon only runs a binary with a valid code signature.
+      - name: check the code signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --strict --verbose=2 "target/$TARGET/release/fico"
+        env:
+          TARGET: ${{ matrix.target }}
+
       - name: package the binary
         run: bash scripts/build.sh --release --target "$TARGET" --no-build --package
         env:
@@ -241,6 +277,53 @@ jobs:
           name: archive-${{ matrix.target }}
           path: dist/fico-*
           if-no-files-found: error
+
+  # Attests where each archive, wheel and package comes from: the commit and
+  # the run of this workflow that built it, signed with a short-lived
+  # Sigstore certificate, which `gh attestation verify` checks. It runs in its
+  # own job, since the build jobs have no token.
+  attest:
+    name: cli / attest
+    needs: [build-linux, build-native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # for the OIDC token that Sigstore trades for a signing certificate
+      attestations: write # to store the attestations
+    steps:
+      # The job reaches the artifact storage, the public Sigstore instance
+      # that a public repository's attestations use, and the attestations
+      # API.
+      - name: harden runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            *.blob.core.windows.net:443
+            api.github.com:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            results-receiver.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+
+      # The job needs no checkout: it only attests the built files.
+      - name: download the wheels, archives and packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: attest the build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.deb
+            dist/*.rpm
 
   # Builds the crate from its packaged files, as `cargo publish` would before
   # uploading. It runs in its own job, with no token, for the same reason as
@@ -285,7 +368,7 @@ jobs:
   #   else has reviewed the branch's code.
   publish-crates:
     name: cli / publish (crates.io)
-    needs: [check, build-linux, build-native, package]
+    needs: [check, build-linux, build-native, attest, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -335,7 +418,7 @@ jobs:
   # already has, so re-running the job after a partial upload finishes it.
   publish-pypi:
     name: cli / publish (PyPI)
-    needs: [check, build-linux, build-native, package]
+    needs: [check, build-linux, build-native, attest, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -382,7 +465,7 @@ jobs:
   # Tags the commit and creates its GitHub release, once crates.io and PyPI
   # have the version, so a tag always names a published version. The release holds
   # what install.sh and install.ps1 download: the archives, SHA256SUMS, and
-  # the scripts themselves.
+  # the scripts themselves. It also holds the .deb and .rpm packages.
   github-release:
     name: cli / github release
     needs: [check, publish-crates, publish-pypi]
@@ -417,7 +500,7 @@ jobs:
           merge-multiple: true
 
       # install.sh and install.ps1 check an archive against SHA256SUMS, which
-      # lists every archive's `<hash>  <file>` line.
+      # lists every archive's and package's `<hash>  <file>` line.
       - name: write SHA256SUMS
         run: |
           cd dist
@@ -453,3 +536,193 @@ jobs:
           latest=()
           if [ "$PRERELEASE" = false ]; then latest=(--latest); fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false "${latest[@]}"
+
+  # Pushes the release's formula, which `scripts/homebrew-formula.sh` fills in
+  # from the template packaging/homebrew/fico.rb and SHA256SUMS, to
+  # `Formula/fico.rb` in the fico-dev/homebrew-tap tap, so that
+  # `brew install fico-dev/tap/fico` installs it. Only stable releases
+  # go there: Homebrew would offer a pre-release as the latest version.
+  #
+  # The token comes from a GitHub App that is installed only on the tap, and
+  # may only write its contents. It lasts an hour, and pushes through the
+  # contents API, so no git credentials stay on the runner. Its client ID
+  # and private key are in the `release` environment, which only main may
+  # use. Until they exist, the job skips with a warning.
+  publish-homebrew:
+    name: cli / publish (Homebrew)
+    needs: [check, github-release]
+    if: needs.check.outputs.prerelease == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: release
+      url: https://github.com/fico-dev/homebrew-tap
+    permissions:
+      contents: read
+    steps:
+      # The job reaches the GitHub API, for the token, SHA256SUMS and the
+      # push, and the release's assets.
+      - name: harden runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            release-assets.githubusercontent.com:443
+
+      - name: check the credentials
+        id: credentials
+        env:
+          HAS_CLIENT_ID: ${{ vars.HOMEBREW_APP_CLIENT_ID != '' }}
+          HAS_PRIVATE_KEY: ${{ secrets.HOMEBREW_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_CLIENT_ID" = true ] && [ "$HAS_PRIVATE_KEY" = true ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_CLIENT_ID" = false ] && [ "$HAS_PRIVATE_KEY" = false ]; then
+            echo "::warning title=Homebrew not updated::The release environment has no HOMEBREW_APP_CLIENT_ID variable or HOMEBREW_APP_PRIVATE_KEY secret, so the formula was not published."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error title=Homebrew not updated::The release environment needs both the HOMEBREW_APP_CLIENT_ID variable and the HOMEBREW_APP_PRIVATE_KEY secret."
+            exit 1
+          fi
+
+      # For scripts/homebrew-formula.sh and its template.
+      - name: git clone
+        if: steps.credentials.outputs.configured == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: write the formula
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          bash scripts/homebrew-formula.sh "$TAG" "$RUNNER_TEMP/SHA256SUMS" > "$RUNNER_TEMP/fico.rb"
+          cat "$RUNNER_TEMP/fico.rb"
+          ruby -c "$RUNNER_TEMP/fico.rb"
+
+      - name: get a token for the tap
+        if: steps.credentials.outputs.configured == 'true'
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.HOMEBREW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.HOMEBREW_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: homebrew-tap
+          permission-contents: write
+
+      # An update names the blob it replaces; the first push has none.
+      - name: push the formula
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          path="repos/$OWNER/homebrew-tap/contents/Formula/fico.rb"
+          sha=$(gh api "$path" --jq .sha 2> /dev/null) || sha=""
+          args=(--method PUT "$path" -f message="fico ${TAG#v}" -f content="$(base64 -w 0 "$RUNNER_TEMP/fico.rb")")
+          if [ -n "$sha" ]; then args+=(-f sha="$sha"); fi
+          gh api "${args[@]}" --jq .commit.html_url
+
+  # Opens the PR to microsoft/winget-pkgs that adds the release to the
+  # `FICO.CLI` package, so that `winget install FICO.CLI` installs it, once
+  # winget-pkgs' checks pass and a moderator merges it. Only stable releases
+  # go there: winget would offer a pre-release as the latest version.
+  # komac (https://github.com/russellbanks/Komac) writes the new version's
+  # manifests from the last one's and the zips, and pushes them to a fork of
+  # winget-pkgs that a bot account owns.
+  #
+  # komac can't open the PR with a fine-grained token, so WINGET_TOKEN is the
+  # bot's classic token, with `public_repo`; the bot may write only to its
+  # fork. It is in the `release` environment, which only main may use.
+  # Until it exists, and until `FICO.CLI` is in winget-pkgs, the job skips
+  # with a warning.
+  publish-winget:
+    name: cli / publish (winget)
+    needs: [check, github-release]
+    if: needs.check.outputs.prerelease == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: release
+      url: https://github.com/microsoft/winget-pkgs/pulls?q=is%3Apr+FICO.CLI
+    permissions:
+      contents: read
+    steps:
+      # The job reaches komac's release, the zips that komac reads, and the
+      # GitHub API, which komac pushes and opens the PR with.
+      - name: harden runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            raw.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+
+      - name: check the credentials
+        id: credentials
+        env:
+          HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = true ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=winget not updated::The release environment has no WINGET_TOKEN secret, so no PR was opened to winget-pkgs."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # `komac update` writes a version's manifests from the last one's, so it
+      # needs the package to be in winget-pkgs already.
+      - name: check that the package exists
+        id: package
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          # Only a 404 means the package is missing. Any other failure (a bad
+          # token, a rate limit, an outage) fails the job.
+          if out=$(gh api repos/microsoft/winget-pkgs/contents/manifests/f/FICO/CLI --silent 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif grep -q 'HTTP 404' <<< "$out"; then
+            echo "::warning title=winget not updated::FICO.CLI is not in winget-pkgs yet, so no PR was opened to winget-pkgs."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out" >&2
+            exit 1
+          fi
+
+      # Pinned by version and hash, which Dependabot doesn't update.
+      - name: install komac
+        if: steps.package.outputs.exists == 'true'
+        env:
+          KOMAC_VERSION: 2.17.2
+          KOMAC_SHA256: b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966
+        run: |
+          archive="$RUNNER_TEMP/komac.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/russellbanks/Komac/releases/download/v$KOMAC_VERSION/komac-$KOMAC_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$KOMAC_SHA256  $archive" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/komac"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/komac" komac
+          "$RUNNER_TEMP/komac/komac" --version
+
+      - name: open the winget-pkgs PR
+        if: steps.package.outputs.exists == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          "$RUNNER_TEMP/komac/komac" update FICO.CLI --version "$version" \
+            --urls "$url/fico-$version-windows-amd64.zip" "$url/fico-$version-windows-arm64.zip" \
+            --submit

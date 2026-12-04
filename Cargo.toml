@@ -2,7 +2,7 @@
 name = "fico-cli"
 version = "0.0.2"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.100"
 description = "Official CLI for the FICO® platform."
 license = "Apache-2.0"
 repository = "https://github.com/fico-dev/cli"
@@ -43,6 +43,64 @@ tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-threa
 # The tests run `fico` in a pseudo-terminal to answer its questions.
 [target.'cfg(unix)'.dev-dependencies]
 rustix = { version = "1", features = ["pty", "termios"] }
+
+# `cargo binstall fico-cli` installs the release archive of its target. The
+# archives are named by platform, as the install scripts read them, not by
+# target, so each target has its URL. A target without one builds from
+# source: quick-install, whose binaries this project doesn't build, is off.
+[package.metadata.binstall]
+pkg-fmt = "tgz"
+bin-dir = "{ bin }{ binary-ext }"
+disabled-strategies = ["quick-install"]
+
+[package.metadata.binstall.overrides.x86_64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-linux-amd64-gnu.tar.gz"
+
+[package.metadata.binstall.overrides.x86_64-unknown-linux-musl]
+pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-linux-amd64-musl.tar.gz"
+
+[package.metadata.binstall.overrides.aarch64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-linux-arm64-gnu.tar.gz"
+
+[package.metadata.binstall.overrides.aarch64-unknown-linux-musl]
+pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-linux-arm64-musl.tar.gz"
+
+[package.metadata.binstall.overrides.aarch64-apple-darwin]
+pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-darwin-arm64.tar.gz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-windows-amd64.zip"
+pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.aarch64-pc-windows-msvc]
+pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-windows-arm64.zip"
+pkg-fmt = "zip"
+
+# The .deb and .rpm packages, which `scripts/build.sh --deb --rpm` writes
+# with cargo-deb and cargo-generate-rpm from a musl build, which is static,
+# so the packages need no other package. They install `fico` to /usr/bin.
+[package.metadata.deb]
+name = "fico-cli"
+maintainer = "FICO"
+copyright = "FICO"
+license-file = ["LICENSE", "0"]
+extended-description = "The fico command, the official command line interface for the FICO® platform."
+section = "utils"
+priority = "optional"
+depends = ""
+assets = [
+    ["target/release/fico", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/fico-cli/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "fico-cli"
+auto-req = "no"
+assets = [
+    { source = "target/release/fico", dest = "/usr/bin/fico", mode = "755" },
+    { source = "LICENSE", dest = "/usr/share/licenses/fico-cli/LICENSE", mode = "644", doc = true },
+    { source = "README.md", dest = "/usr/share/doc/fico-cli/README.md", mode = "644", doc = true },
+]
 
 [lints.rust]
 missing_docs = "warn"
