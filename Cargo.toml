@@ -2,7 +2,7 @@
 name = "fico-cli"
 version = "0.0.2"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.100"
 description = "Official CLI for the FICO® platform."
 license = "Apache-2.0"
 repository = "https://github.com/fico-dev/cli"
