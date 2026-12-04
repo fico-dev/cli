@@ -320,4 +320,17 @@ fn says_how_to_uninstall_what_the_install_script_did_not_install() {
     );
     assert!(exe.exists());
     let _ = std::fs::remove_dir_all(cargo);
+
+    // A Homebrew keg.
+    let brew = temp_dir("uninstall-brew");
+    let exe = install(&brew.join("Cellar").join("fico").join("0.0.1"), None);
+    let run = Fico::binary(&exe, &["uninstall", "--yes"]).run();
+    assert_eq!(run.code(), Some(1));
+    assert!(
+        run.stderr().contains("`brew uninstall fico`"),
+        "{}",
+        run.stderr()
+    );
+    assert!(exe.exists());
+    let _ = std::fs::remove_dir_all(brew);
 }

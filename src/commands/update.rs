@@ -37,8 +37,10 @@ const MAX_REDIRECTS: usize = 5;
 /// is. Prints the version before and after, and whether it changed.
 ///
 /// Only a `fico` that the install script installed updates itself. One that
-/// uv, pip or cargo installed updates with them, and one that `just
-/// install` built updates from its checkout: the command says how.
+/// uv, pip, cargo, Homebrew or winget installed updates with them, one from
+/// a `.deb` or `.rpm` package with the latest release's package, and one
+/// that `just install` built updates from its checkout: the command says
+/// how.
 /// `FICO_INSTALL_BASE_URL` downloads the latest release from a mirror, as
 /// for the install scripts.
 #[derive(Args)]
