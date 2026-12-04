@@ -193,6 +193,36 @@ cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
 scripts/build.sh --release --target x86_64-unknown-linux-musl --no-build --deb --rpm
 ```
 
+### Homebrew and winget
+
+Once the GitHub release exists, a stable release also goes to Homebrew and
+winget. Pre-releases don't, since both would offer one as the latest version.
+
+- `publish-homebrew` writes the formula with `scripts/homebrew-formula.sh`,
+  from the release's `SHA256SUMS`, and pushes it to `Formula/fico.rb` in
+  [`fico-dev/homebrew-tap`](https://github.com/fico-dev/homebrew-tap). It uses
+  the macOS build and, on Linux, the static musl builds.
+- `publish-winget` runs [komac](https://github.com/russellbanks/Komac), which
+  writes the version's manifests from the last version's and the Windows
+  zips, and opens a PR to
+  [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs) from a
+  bot account's fork. Microsoft's checks then scan the zips, and a moderator
+  merges the PR.
+
+Their credentials are in the `release` environment, which only `main` may
+use. Each job skips with a warning until its credentials exist:
+
+| Name | Kind | What |
+| --- | --- | --- |
+| `HOMEBREW_APP_CLIENT_ID` | Variable | The client ID of the GitHub App that pushes to the tap. |
+| `HOMEBREW_APP_PRIVATE_KEY` | Secret | A private key of that App. |
+| `WINGET_TOKEN` | Secret | The bot account's classic token, with only the `public_repo` scope: komac can't open the PR with a fine-grained token. |
+
+The workflow downloads komac by version and SHA-256, which Dependabot doesn't
+update. To update it, set `KOMAC_VERSION` and `KOMAC_SHA256` in
+`publish-winget` to the new release and the SHA-256 of its
+`komac-<version>-x86_64-unknown-linux-gnu.tar.gz`.
+
 ## Style
 
 - Follow standard Rust idioms and `rustfmt` defaults.
