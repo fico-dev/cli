@@ -76,6 +76,32 @@ pkg-fmt = "zip"
 pkg-url = "{ repo }/releases/download/v{ version }/fico-{ version }-windows-arm64.zip"
 pkg-fmt = "zip"
 
+# The .deb and .rpm packages, which `scripts/build.sh --deb --rpm` writes
+# with cargo-deb and cargo-generate-rpm from a musl build, which is static,
+# so the packages need no other package. They install `fico` to /usr/bin.
+[package.metadata.deb]
+name = "fico-cli"
+maintainer = "FICO"
+copyright = "FICO"
+license-file = ["LICENSE", "0"]
+extended-description = "The fico command, the official command line interface for the FICO® platform."
+section = "utils"
+priority = "optional"
+depends = ""
+assets = [
+    ["target/release/fico", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/fico-cli/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "fico-cli"
+auto-req = "no"
+assets = [
+    { source = "target/release/fico", dest = "/usr/bin/fico", mode = "755" },
+    { source = "LICENSE", dest = "/usr/share/licenses/fico-cli/LICENSE", mode = "644", doc = true },
+    { source = "README.md", dest = "/usr/share/doc/fico-cli/README.md", mode = "644", doc = true },
+]
+
 [lints.rust]
 missing_docs = "warn"
 unsafe_code = "forbid"

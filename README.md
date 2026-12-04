@@ -29,6 +29,16 @@ installs the release's binary:
 cargo binstall fico-cli
 ```
 
+On Debian or Ubuntu, and on Fedora or RHEL, download the `.deb` or `.rpm` for
+your architecture, `amd64` or `arm64`, from the
+[latest release](https://github.com/fico-dev/cli/releases/latest), then
+install it:
+
+```bash
+sudo apt install ./fico-<version>-linux-amd64.deb
+sudo dnf install ./fico-<version>-linux-amd64.rpm
+```
+
 ### Downloaded by hand
 
 The ways above install `fico` ready to run. An archive that a browser
@@ -76,6 +86,7 @@ updates the way it was installed, as `fico update` says:
 
 - uv: `uv tool upgrade fico-cli`
 - cargo-binstall: `cargo binstall fico-cli`
+- `.deb` or `.rpm`: install the latest release's package, as above
 
 ### Uninstall
 
@@ -90,6 +101,8 @@ that directory. Any other `fico` uninstalls the way it was installed, as
 
 - uv: `uv tool uninstall fico-cli`
 - cargo-binstall: `cargo uninstall fico-cli`
+- `.deb`: `sudo apt remove fico-cli`
+- `.rpm`: `sudo dnf remove fico-cli`
 
 ## Getting started
 

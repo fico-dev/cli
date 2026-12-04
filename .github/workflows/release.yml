@@ -80,7 +80,8 @@ jobs:
   # 2.28 (aarch64), the oldest that install.sh installs them on, and checks
   # that the binary needs no newer glibc than its wheel's tag says; the musl
   # builds are static. maturin and zig come from the `release` group in
-  # pyproject.toml.
+  # pyproject.toml. The musl builds also go into the .deb and .rpm
+  # packages: they are static, so the packages need no other package.
   #
   # The build jobs have no token, because the build runs the dependencies'
   # build scripts and macros, and any of them could read a token in the job.
@@ -99,8 +100,10 @@ jobs:
             compatibility: manylinux_2_28
           - target: x86_64-unknown-linux-musl
             compatibility: musllinux_1_2
+            linux-packages: true
           - target: aarch64-unknown-linux-musl
             compatibility: musllinux_1_2
+            linux-packages: true
     steps:
       # Besides the build's hosts, the job reaches the `uv` release and the
       # Python that uv installs (releases.astral.sh, or GitHub's release
@@ -155,6 +158,30 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
 
+      # The versions that `scripts/build.sh` names, which Dependabot doesn't
+      # update.
+      - name: install cargo-deb and cargo-generate-rpm
+        if: matrix.linux-packages
+        run: cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+
+      - name: build the .deb and .rpm packages
+        if: matrix.linux-packages
+        run: bash scripts/build.sh --release --target "$TARGET" --no-build --deb --rpm
+        env:
+          TARGET: ${{ matrix.target }}
+
+      # dpkg and rpm read each package back, as they would to install it.
+      - name: check the .deb and .rpm packages
+        if: matrix.linux-packages
+        run: |
+          for deb in dist/*.deb; do
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb"
+          done
+          for rpm in dist/*.rpm; do
+            rpm --query --info --list --package "$rpm"
+          done
+
       - name: upload the wheel
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -162,6 +189,8 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+      # With the musl builds' .deb and .rpm packages, whose names also start
+      # with `fico-`.
       - name: upload the archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -382,7 +411,7 @@ jobs:
   # Tags the commit and creates its GitHub release, once crates.io and PyPI
   # have the version, so a tag always names a published version. The release holds
   # what install.sh and install.ps1 download: the archives, SHA256SUMS, and
-  # the scripts themselves.
+  # the scripts themselves. It also holds the .deb and .rpm packages.
   github-release:
     name: cli / github release
     needs: [check, publish-crates, publish-pypi]
@@ -417,7 +446,7 @@ jobs:
           merge-multiple: true
 
       # install.sh and install.ps1 check an archive against SHA256SUMS, which
-      # lists every archive's `<hash>  <file>` line.
+      # lists every archive's and package's `<hash>  <file>` line.
       - name: write SHA256SUMS
         run: |
           cd dist

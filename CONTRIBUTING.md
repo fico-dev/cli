@@ -67,7 +67,7 @@ just install      # scripts/build.sh --release --install → $HOME/.fico/bin/fic
 ```
 
 `scripts/build.sh --help` lists its options: `--release`, `--target`,
-`--sdk`, `--install`, `--package` and `--no-build`.
+`--sdk`, `--install`, `--package`, `--deb`, `--rpm` and `--no-build`.
 
 ## Pre-push hooks
 
@@ -114,7 +114,8 @@ builds `fico` for every platform that the install scripts serve, publishes the
 crate to crates.io and the wheels to PyPI, then tags the commit and creates a
 GitHub release with generated notes. The release holds what the
 [install scripts](README.md#install) download: the archives, `SHA256SUMS`,
-`install.sh` and `install.ps1`. `fico update` reads the same assets: it
+`install.sh` and `install.ps1`. It also holds the `.deb` and `.rpm`
+packages, which `SHA256SUMS` lists too. `fico update` reads the same assets: it
 finds the latest version in `SHA256SUMS`, then runs the latest `install.sh`
 or `install.ps1` with `--version`, so keep their names and options working.
 To retry a failed release, re-run the run's
@@ -167,6 +168,22 @@ archive as the workflow does, on Linux or macOS:
 rustup target add x86_64-unknown-linux-gnu
 uv run --group release maturin build --locked --release --target x86_64-unknown-linux-gnu --zig --compatibility manylinux2014 --out dist
 scripts/build.sh --release --target x86_64-unknown-linux-gnu --no-build --package
+```
+
+The musl builds also go into the `.deb` and `.rpm` packages, which install
+`fico` to `/usr/bin`. The musl binary is static, so they depend on no other
+package. `[package.metadata.deb]` and `[package.metadata.generate-rpm]` in
+`Cargo.toml` describe them, and `scripts/build.sh --deb --rpm` builds them
+with [cargo-deb](https://github.com/kornelski/cargo-deb) and
+[cargo-generate-rpm](https://github.com/cat-in-136/cargo-generate-rpm), at the
+versions that the workflow installs, which Dependabot doesn't update. An rpm
+version can't have `-`, so `0.2.0-rc.1` becomes `0.2.0~rc.1` in both
+packages, which orders it before `0.2.0`. After building a musl wheel as
+above:
+
+```bash
+cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+scripts/build.sh --release --target x86_64-unknown-linux-musl --no-build --deb --rpm
 ```
 
 ## Style
