@@ -1,8 +1,9 @@
 ###### README ######
 # Installs the FICO CLI, `fico`, from a GitHub Release into
 # $env:FICO_HOME\bin (default: $HOME\.fico\bin): it checks the archive
-# against SHA256SUMS, adds the directory to the user Path and writes
-# install.json next to it. Run it with -Help for its options:
+# against SHA256SUMS, removes the Mark of the Web, adds the directory to the
+# user Path and writes install.json next to it. Run it with -Help for its
+# options:
 #
 #     irm https://github.com/fico-dev/cli/releases/latest/download/install.ps1 | iex
 #
@@ -177,6 +178,14 @@ To uninstall, run: fico uninstall. It keeps your profiles, unless --all.
             $newExe = Join-Path $extracted 'fico.exe'
             if (-not (Test-Path -LiteralPath $newExe -PathType Leaf)) {
                 throw ('`{0}` has no `fico.exe`.' -f $archive)
+            }
+            # Invoke-WebRequest adds no Mark of the Web, but Windows would
+            # warn before running a file that another tool marked, so
+            # remove it, best effort. Copy-Item would copy it.
+            try {
+                Unblock-File -LiteralPath $newExe
+            } catch {
+                Write-Host ('{0} Could not remove the Mark of the Web from `{1}`: {2}' -f $Info, $newExe, $_.Exception.Message)
             }
 
             # Run the new binary before it replaces the old one, so that a

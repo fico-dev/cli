@@ -22,6 +22,22 @@ With [uv](https://docs.astral.sh/uv/):
 uv tool install fico-cli
 ```
 
+### Downloaded by hand
+
+The ways above install `fico` ready to run. An archive that a browser
+downloads from the [releases](https://github.com/fico-dev/cli/releases) is
+flagged as coming from the internet: macOS blocks the `fico` in it, and
+Windows warns before running `fico.exe`. Clear the flag once, where you
+extracted it:
+
+```bash
+xattr -d com.apple.quarantine fico
+```
+
+```powershell
+Unblock-File .\fico.exe
+```
+
 ### Install from source
 
 Building needs:
