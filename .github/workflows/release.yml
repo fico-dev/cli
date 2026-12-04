@@ -640,7 +640,8 @@ jobs:
   # komac can't open the PR with a fine-grained token, so WINGET_TOKEN is the
   # bot's classic token, with `public_repo`; the bot may write only to its
   # fork. It is in the `release` environment, which only main may use.
-  # Until it exists, the job skips with a warning.
+  # Until it exists, and until `FICO.CLI` is in winget-pkgs, the job skips
+  # with a warning.
   publish-winget:
     name: cli / publish (winget)
     needs: [check, github-release]
@@ -678,9 +679,24 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # `komac update` writes a version's manifests from the last one's, so it
+      # needs the package to be in winget-pkgs already.
+      - name: check that the package exists
+        id: package
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if gh api repos/microsoft/winget-pkgs/contents/manifests/f/FICO/CLI --silent 2> /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=winget not updated::FICO.CLI is not in winget-pkgs yet, so no PR was opened to winget-pkgs."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Pinned by version and hash, which Dependabot doesn't update.
       - name: install komac
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.package.outputs.exists == 'true'
         env:
           KOMAC_VERSION: 2.17.2
           KOMAC_SHA256: b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966
@@ -693,7 +709,7 @@ jobs:
           "$RUNNER_TEMP/komac/komac" --version
 
       - name: open the winget-pkgs PR
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.package.outputs.exists == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
           TAG: ${{ needs.check.outputs.tag }}
