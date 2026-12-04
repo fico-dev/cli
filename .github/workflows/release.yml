@@ -687,11 +687,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
-          if gh api repos/microsoft/winget-pkgs/contents/manifests/f/FICO/CLI --silent 2> /dev/null; then
+          # Only a 404 means the package is missing. Any other failure (a bad
+          # token, a rate limit, an outage) fails the job.
+          if out=$(gh api repos/microsoft/winget-pkgs/contents/manifests/f/FICO/CLI --silent 2>&1); then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
+          elif grep -q 'HTTP 404' <<< "$out"; then
             echo "::warning title=winget not updated::FICO.CLI is not in winget-pkgs yet, so no PR was opened to winget-pkgs."
             echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out" >&2
+            exit 1
           fi
 
       # Pinned by version and hash, which Dependabot doesn't update.

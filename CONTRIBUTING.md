@@ -207,7 +207,8 @@ winget. Pre-releases don't, since both would offer one as the latest version.
   zips, and opens a PR to
   [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs) from a
   bot account's fork. Microsoft's checks then scan the zips, and a moderator
-  merges the PR. It skips with a warning while `FICO.CLI` isn't in winget-pkgs.
+  merges the PR. It skips with a warning while `FICO.CLI` isn't in winget-pkgs (a 404), and
+  fails on any other error from that check, such as an expired token.
 
 Their credentials are in the `release` environment, which only `main` may
 use. Each job skips with a warning until its credentials exist:
