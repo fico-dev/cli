@@ -14,6 +14,7 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use fico_sdk::config;
 use serde_json::Value;
@@ -285,7 +286,7 @@ fn starts_with(text: &str, prefix: &str) -> bool {
 
 /// The `.deb` or `.rpm` package that installed the binary `exe`, on Linux,
 /// where both install it as `/usr/bin/fico`: dpkg keeps a list of each
-/// package's files, and rpm a database.
+/// package's files, and rpm can name the package that owns a file.
 fn system_package(exe: &Path) -> Option<Installation> {
     if !cfg!(target_os = "linux") || exe != Path::new("/usr/bin/fico") {
         return None;
@@ -294,10 +295,17 @@ fn system_package(exe: &Path) -> Option<Installation> {
     if Path::new(&dpkg).is_file() {
         return Some(Installation::Deb);
     }
-    ["/var/lib/rpm", "/usr/lib/sysimage/rpm"]
-        .iter()
-        .any(|db| Path::new(db).is_dir())
-        .then_some(Installation::Rpm)
+    rpm_owns(exe).then_some(Installation::Rpm)
+}
+
+/// Whether rpm says that the `fico-cli` package owns the file `exe`. A
+/// missing `rpm` counts as no.
+fn rpm_owns(exe: &Path) -> bool {
+    Command::new("rpm")
+        .args(["-qf", "--queryformat", "%{NAME}"])
+        .arg(exe)
+        .output()
+        .is_ok_and(|out| out.status.success() && out.stdout == SYSTEM_PACKAGE.as_bytes())
 }
 
 /// The channel in `install.json` in `home`, if it has one.
