@@ -4,15 +4,37 @@
 //! `FICO_ENDPOINT` and `FICO_API_KEY=secret`.
 #![allow(dead_code, reason = "each test crate uses a subset")]
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
 /// The API key that [`Fico::server`] passes.
 pub const API_KEY: &str = "secret";
+
+/// Starts `command`, retrying while its binary is busy (`ETXTBSY`), for up
+/// to 10 seconds. A test that copies the binary with [`install`] has it open
+/// for writing for a moment, and a child that another test's thread forks
+/// then holds that open file until it runs its own program, so starting the
+/// copy fails until the child does.
+///
+/// # Panics
+///
+/// When the command can't start.
+fn start(command: &mut Command) -> Child {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match command.spawn() {
+            Err(e) if e.kind() == ErrorKind::ExecutableFileBusy && Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            result => return result.expect("fico runs"),
+        }
+    }
+}
 
 /// A run of `fico` to set up.
 pub struct Fico {
@@ -89,13 +111,12 @@ impl Fico {
             Some(_) => Stdio::piped(),
             None => Stdio::null(),
         };
-        let mut child = self
-            .command
-            .stdin(stdin)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("fico runs");
+        let mut child = start(
+            self.command
+                .stdin(stdin)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
+        );
         if let Some(input) = self.stdin.take() {
             let mut stdin = child.stdin.take().expect("stdin is piped");
             stdin.write_all(&input).expect("stdin is written");
@@ -118,7 +139,6 @@ impl Fico {
     pub fn run_in_terminal(self, answers: &[(&str, &str)]) -> Run {
         use std::os::unix::ffi::OsStrExt;
         use std::sync::{Arc, Mutex};
-        use std::time::{Duration, Instant};
 
         use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
         use rustix::termios::{Winsize, tcsetwinsize};
@@ -143,13 +163,13 @@ impl Fico {
             ws_ypixel: 0,
         };
         tcsetwinsize(&terminal, size).expect("the terminal's size is set");
-        let child = command
-            .env("NO_COLOR", "1")
-            .stdin(terminal.try_clone().expect("the terminal is cloned"))
-            .stdout(Stdio::piped())
-            .stderr(terminal)
-            .spawn()
-            .expect("fico runs");
+        let child = start(
+            command
+                .env("NO_COLOR", "1")
+                .stdin(terminal.try_clone().expect("the terminal is cloned"))
+                .stdout(Stdio::piped())
+                .stderr(terminal),
+        );
         // The command keeps the terminal's ends open until it is dropped,
         // and the screen's reader stops only once they are all closed.
         drop(command);
@@ -199,13 +219,12 @@ impl Fico {
     /// Starts the command with its stdin and stdout piped, to talk to it
     /// line by line, as an MCP client talks to `mcp serve`.
     pub fn spawn(mut self) -> Session {
-        let mut child = self
-            .command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("fico runs");
+        let mut child = start(
+            self.command
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
+        );
         Session {
             stdin: child.stdin.take(),
             stdout: BufReader::new(child.stdout.take().expect("stdout is piped")),
