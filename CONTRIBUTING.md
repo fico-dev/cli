@@ -198,10 +198,14 @@ scripts/build.sh --release --target x86_64-unknown-linux-musl --no-build --deb -
 Once the GitHub release exists, a stable release also goes to Homebrew and
 winget. Pre-releases don't, since both would offer one as the latest version.
 
-- `publish-homebrew` writes the formula with `scripts/homebrew-formula.sh`,
-  from the release's `SHA256SUMS`, and pushes it to `Formula/fico.rb` in
-  [`fico-dev/homebrew-tap`](https://github.com/fico-dev/homebrew-tap). It uses
-  the macOS build and, on Linux, the static musl builds.
+- `publish-homebrew` pushes the formula to `Formula/fico.rb` in
+  [`fico-dev/homebrew-tap`](https://github.com/fico-dev/homebrew-tap), which
+  is generated, so it's only edited here. `packaging/homebrew/fico.rb` is its
+  template, valid Ruby with placeholders such as `@VERSION@`, and
+  `scripts/homebrew-formula.sh` fills them in from the release's
+  `SHA256SUMS`, failing if any is left. It uses the macOS build and, on
+  Linux, the static musl builds. To see the formula of a release:
+  `scripts/homebrew-formula.sh 0.1.0 SHA256SUMS`.
 - `publish-winget` runs [komac](https://github.com/russellbanks/Komac), which
   writes the version's manifests from the last version's and the Windows
   zips, and opens a PR to

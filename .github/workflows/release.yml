@@ -537,9 +537,10 @@ jobs:
           if [ "$PRERELEASE" = false ]; then latest=(--latest); fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false "${latest[@]}"
 
-  # Pushes the release's formula, which `scripts/homebrew-formula.sh` writes
-  # from SHA256SUMS, to `Formula/fico.rb` in the fico-dev/homebrew-tap tap, so
-  # that `brew install fico-dev/tap/fico` installs it. Only stable releases
+  # Pushes the release's formula, which `scripts/homebrew-formula.sh` fills in
+  # from the template packaging/homebrew/fico.rb and SHA256SUMS, to
+  # `Formula/fico.rb` in the fico-dev/homebrew-tap tap, so that
+  # `brew install fico-dev/tap/fico` installs it. Only stable releases
   # go there: Homebrew would offer a pre-release as the latest version.
   #
   # The token comes from a GitHub App that is installed only on the tap, and
@@ -587,7 +588,7 @@ jobs:
             exit 1
           fi
 
-      # For scripts/homebrew-formula.sh.
+      # For scripts/homebrew-formula.sh and its template.
       - name: git clone
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -603,6 +604,7 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
           bash scripts/homebrew-formula.sh "$TAG" "$RUNNER_TEMP/SHA256SUMS" > "$RUNNER_TEMP/fico.rb"
           cat "$RUNNER_TEMP/fico.rb"
+          ruby -c "$RUNNER_TEMP/fico.rb"
 
       - name: get a token for the tap
         if: steps.credentials.outputs.configured == 'true'

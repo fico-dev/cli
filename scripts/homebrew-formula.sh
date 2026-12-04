@@ -3,9 +3,9 @@ set -euo pipefail
 
 ###### README ######
 # Prints the Homebrew formula of release VERSION, `Formula/fico.rb` in the
-# fico-dev/homebrew-tap tap, with the hashes of its archives from the
-# release's SHA256SUMS. The release workflow pushes it to the tap with each
-# stable release.
+# fico-dev/homebrew-tap tap: the template packaging/homebrew/fico.rb, with
+# its placeholders filled in from VERSION and the release's SHA256SUMS. The
+# release workflow pushes it to the tap with each stable release.
 
 usage() {
     cat <<'EOF'
@@ -41,6 +41,9 @@ case "$VERSION" in
 esac
 [ -f "$SUMS" ] || error "'$SUMS' does not exist."
 
+TEMPLATE="$(dirname "$0")/../packaging/homebrew/fico.rb"
+[ -f "$TEMPLATE" ] || error "'$TEMPLATE' does not exist."
+
 # The SHA-256 of the release archive for platform $1, from SHA256SUMS.
 hash_of() {
     local file="fico-$VERSION-$1.tar.gz"
@@ -53,44 +56,15 @@ hash_of() {
 DARWIN_ARM64="$(hash_of darwin-arm64)"
 LINUX_AMD64="$(hash_of linux-amd64-musl)"
 LINUX_ARM64="$(hash_of linux-arm64-musl)"
-URL="https://github.com/fico-dev/cli/releases/download/v$VERSION"
 
-cat <<EOF
-# Written by the release workflow of https://github.com/fico-dev/cli, which
-# replaces this file with each stable release.
-class Fico < Formula
-  desc "Official CLI for the FICO® platform"
-  homepage "https://github.com/fico-dev/cli"
-  version "$VERSION"
-  license "Apache-2.0"
-
-  # There is no build for Intel Macs.
-  on_macos do
-    on_arm do
-      url "$URL/fico-$VERSION-darwin-arm64.tar.gz"
-      sha256 "$DARWIN_ARM64"
-    end
-  end
-
-  # The static musl builds, which need no particular glibc.
-  on_linux do
-    on_intel do
-      url "$URL/fico-$VERSION-linux-amd64-musl.tar.gz"
-      sha256 "$LINUX_AMD64"
-    end
-
-    on_arm do
-      url "$URL/fico-$VERSION-linux-arm64-musl.tar.gz"
-      sha256 "$LINUX_ARM64"
-    end
-  end
-
-  def install
-    bin.install "fico"
-  end
-
-  test do
-    assert_match "\"version\": \"#{version}\"", shell_output("#{bin}/fico version")
-  end
-end
-EOF
+# The values are a version or hex digits, which hold nothing that bash's
+# replacement reads specially.
+FORMULA="$(< "$TEMPLATE")"
+FORMULA="${FORMULA//@VERSION@/$VERSION}"
+FORMULA="${FORMULA//@DARWIN_ARM64_SHA256@/$DARWIN_ARM64}"
+FORMULA="${FORMULA//@LINUX_AMD64_SHA256@/$LINUX_AMD64}"
+FORMULA="${FORMULA//@LINUX_ARM64_SHA256@/$LINUX_ARM64}"
+if [[ "$FORMULA" =~ @[A-Z0-9_]+@ ]]; then
+    error "'$TEMPLATE' has a placeholder that this script doesn't fill in: ${BASH_REMATCH[0]}."
+fi
+printf '%s\n' "$FORMULA"
