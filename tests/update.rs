@@ -281,7 +281,18 @@ fn says_how_to_update_what_the_install_script_did_not_install() {
     assert_eq!(run.code(), Some(1));
     assert!(run.stderr().contains("`just install`"), "{}", run.stderr());
 
-    for dir in [tool, home] {
+    // A Homebrew keg.
+    let cellar = temp_dir("update-brew").join("Cellar");
+    let exe = install(&cellar.join("fico").join("0.0.1"), None);
+    let run = Fico::binary(&exe, &["update"]).run();
+    assert_eq!(run.code(), Some(1));
+    assert!(
+        run.stderr().contains("`brew upgrade fico`"),
+        "{}",
+        run.stderr()
+    );
+
+    for dir in [tool, home, cellar] {
         let _ = std::fs::remove_dir_all(dir.parent().unwrap());
     }
 }

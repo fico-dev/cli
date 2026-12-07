@@ -2,9 +2,9 @@
 
 ###### README ######
 # Installs the FICO CLI, `fico`, from a GitHub Release into $FICO_HOME/bin
-# (default: $HOME/.fico/bin): it checks the archive against SHA256SUMS, adds
-# the directory to PATH and writes $FICO_HOME/install.json. Run it with
-# `--help` for its options:
+# (default: $HOME/.fico/bin): it checks the archive against SHA256SUMS,
+# clears macOS's quarantine flag, adds the directory to PATH and writes
+# $FICO_HOME/install.json. Run it with `--help` for its options:
 #
 #     curl -fsSL https://github.com/fico-dev/cli/releases/latest/download/install.sh | sh
 #
@@ -316,6 +316,11 @@ main() {
     mkdir -p "$BIN_DIR" || error "Could not create \`$BIN_DIR\`."
     TMP_BIN="$BIN_DIR/fico.tmp"
     { cp "$TMP_DIR/archive/fico" "$TMP_BIN" && chmod 755 "$TMP_BIN"; } || error "Could not write \`$TMP_BIN\`."
+    # curl and wget set no quarantine flag, but Gatekeeper would block a
+    # binary that another tool flagged, so clear it, best effort.
+    if [ "$OS" = darwin ]; then
+        xattr -d com.apple.quarantine "$TMP_BIN" 2> /dev/null || true
+    fi
     if ! OUTPUT="$("$TMP_BIN" version 2>&1 < /dev/null)"; then
         error "fico $VERSION does not run on this system. \`fico version\` printed: $OUTPUT"
     fi

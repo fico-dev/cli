@@ -1,7 +1,8 @@
 //! How the running `fico` was installed, which `fico update` and `fico
 //! uninstall` read from where it is: by the install script, `just install`,
-//! uv, pip or cargo. The install script puts `fico` in the `bin` directory
-//! of its FICO home, and writes `install.json` there, with the channel
+//! uv, pip, cargo or cargo-binstall, Homebrew, winget, or a `.deb` or `.rpm`
+//! package. The install script puts `fico` in the `bin` directory of its
+//! FICO home, and writes `install.json` there, with the channel
 //! `install-script`.
 //!
 //! It also holds what both commands share with the install scripts: where
@@ -10,8 +11,10 @@
 
 use std::cmp::Ordering;
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use fico_sdk::config;
 use serde_json::Value;
@@ -30,6 +33,20 @@ pub(crate) const INSTALL_JSON: &str = "install.json";
 
 /// The channel of the install script, in `install.json`.
 const SCRIPT_CHANNEL: &str = "install-script";
+
+/// The Homebrew formula, in the `fico-dev/tap` tap, which installs `fico`
+/// as `<prefix>/Cellar/fico/<version>/bin/fico`.
+const FORMULA: &str = "fico";
+
+/// The winget package, which installs `fico` as
+/// `WinGet\Packages\FICO.CLI_<source>\fico.exe`.
+const WINGET_PACKAGE: &str = "FICO.CLI";
+
+/// The `.deb` and `.rpm` packages, which install `fico` as `/usr/bin/fico`.
+const SYSTEM_PACKAGE: &str = "fico-cli";
+
+/// The page of the latest release, with its `.deb` and `.rpm` packages.
+const LATEST_RELEASE: &str = "https://github.com/fico-dev/cli/releases/latest";
 
 /// The start of the comment that `install.sh` writes above the PATH line in
 /// a shell's startup file.
@@ -72,8 +89,16 @@ pub(crate) enum Installation {
         /// The environment's directory, with `pyvenv.cfg`.
         env: PathBuf,
     },
-    /// By `cargo install fico-cli`.
+    /// By `cargo install fico-cli` or `cargo binstall fico-cli`.
     Cargo,
+    /// By `brew install fico-dev/tap/fico`.
+    Homebrew,
+    /// By `winget install FICO.CLI`.
+    Winget,
+    /// By the `.deb` package of a release.
+    Deb,
+    /// By the `.rpm` package of a release.
+    Rpm,
     /// Some other way, such as a build in `target/`, as `exe`.
     Other {
         /// The binary.
@@ -109,9 +134,30 @@ impl Installation {
         if root.join("pyvenv.cfg").is_file() {
             return Installation::Pip { env: root };
         }
+        // winget unpacks a portable package in
+        // `WinGet\Packages\<package>_<source>`, which `WinGet\Links\fico.exe`
+        // or the user Path point to.
+        let package = dir.and_then(Path::file_name).and_then(OsStr::to_str);
+        let prefix = format!("{WINGET_PACKAGE}_");
+        if names(&root, &["Packages", "WinGet"]) && package.is_some_and(|p| starts_with(p, &prefix))
+        {
+            return Installation::Winget;
+        }
         if dir.and_then(Path::file_name) != Some("bin".as_ref()) {
             return Installation::Other { exe };
         }
+        // Homebrew links `<prefix>/bin/fico` to the formula's keg,
+        // `<prefix>/Cellar/fico/<version>`.
+        if root
+            .parent()
+            .is_some_and(|formula| names(formula, &[FORMULA, "Cellar"]))
+        {
+            return Installation::Homebrew;
+        }
+        if let Some(package) = system_package(&exe) {
+            return package;
+        }
+        // cargo-binstall records what it installs as cargo does.
         if root.join(".crates.toml").is_file() || root.join(".crates2.json").is_file() {
             return Installation::Cargo;
         }
@@ -137,10 +183,28 @@ impl Installation {
                 env.display()
             ),
             Installation::Cargo => {
-                "This `fico` was installed with cargo, which updates it: run `cargo install \
-                 fico-cli`."
+                "This `fico` was installed with cargo, which updates it: run `cargo binstall \
+                 fico-cli`, or `cargo install fico-cli` without cargo-binstall."
                     .to_owned()
             }
+            Installation::Homebrew => format!(
+                "This `fico` was installed with Homebrew, which updates it: run `brew upgrade \
+                 {FORMULA}`."
+            ),
+            Installation::Winget => format!(
+                "This `fico` was installed with winget, which updates it: run `winget upgrade \
+                 {WINGET_PACKAGE}`."
+            ),
+            Installation::Deb => format!(
+                "This `fico` was installed with a .deb package. To update it, download the .deb \
+                 of the latest release, from {LATEST_RELEASE}, and run `sudo apt install \
+                 ./<file>.deb`."
+            ),
+            Installation::Rpm => format!(
+                "This `fico` was installed with an .rpm package. To update it, download the .rpm \
+                 of the latest release, from {LATEST_RELEASE}, and run `sudo dnf install \
+                 ./<file>.rpm`."
+            ),
             Installation::Source { .. } => {
                 "This `fico` was built from source with `just install`. To update it, pull the \
                  latest changes and run `just install` again."
@@ -174,6 +238,22 @@ impl Installation {
                  fico-cli`."
                     .to_owned()
             }
+            Installation::Homebrew => format!(
+                "This `fico` was installed with Homebrew, which uninstalls it: run `brew \
+                 uninstall {FORMULA}`."
+            ),
+            Installation::Winget => format!(
+                "This `fico` was installed with winget, which uninstalls it: run `winget \
+                 uninstall {WINGET_PACKAGE}`."
+            ),
+            Installation::Deb => format!(
+                "This `fico` was installed with a .deb package, which apt uninstalls: run `sudo \
+                 apt remove {SYSTEM_PACKAGE}`."
+            ),
+            Installation::Rpm => format!(
+                "This `fico` was installed with an .rpm package, which dnf uninstalls: run `sudo \
+                 dnf remove {SYSTEM_PACKAGE}`."
+            ),
             Installation::Script { exe, .. }
             | Installation::Source { exe, .. }
             | Installation::Other { exe } => format!(
@@ -183,6 +263,49 @@ impl Installation {
             ),
         })
     }
+}
+
+/// Whether the directory `path` and the ones above it have the names
+/// `names`, in order, ignoring ASCII case, as Windows does.
+fn names(path: &Path, names: &[&str]) -> bool {
+    let mut ancestors = path.ancestors();
+    names.iter().all(|name| {
+        ancestors
+            .next()
+            .and_then(Path::file_name)
+            .and_then(OsStr::to_str)
+            .is_some_and(|found| found.eq_ignore_ascii_case(name))
+    })
+}
+
+/// Whether `text` starts with `prefix`, ignoring ASCII case.
+fn starts_with(text: &str, prefix: &str) -> bool {
+    text.get(..prefix.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+}
+
+/// The `.deb` or `.rpm` package that installed the binary `exe`, on Linux,
+/// where both install it as `/usr/bin/fico`: dpkg keeps a list of each
+/// package's files, and rpm can name the package that owns a file.
+fn system_package(exe: &Path) -> Option<Installation> {
+    if !cfg!(target_os = "linux") || exe != Path::new("/usr/bin/fico") {
+        return None;
+    }
+    let dpkg = format!("/var/lib/dpkg/info/{SYSTEM_PACKAGE}.list");
+    if Path::new(&dpkg).is_file() {
+        return Some(Installation::Deb);
+    }
+    rpm_owns(exe).then_some(Installation::Rpm)
+}
+
+/// Whether rpm says that the `fico-cli` package owns the file `exe`. A
+/// missing `rpm` counts as no.
+fn rpm_owns(exe: &Path) -> bool {
+    Command::new("rpm")
+        .args(["-qf", "--queryformat", "%{NAME}"])
+        .arg(exe)
+        .output()
+        .is_ok_and(|out| out.status.success() && out.stdout == SYSTEM_PACKAGE.as_bytes())
 }
 
 /// The channel in `install.json` in `home`, if it has one.
@@ -367,6 +490,38 @@ bbbb  fico-0.2.0-rc.1-windows-amd64.zip
             release_version("aaaa  fico-0.1.0-plan9-amd64.tar.gz\n"),
             None
         );
+    }
+
+    #[test]
+    fn finds_homebrew_and_winget_by_their_paths() {
+        let of = |exe: &str| Installation::of(PathBuf::from(exe), None);
+        assert!(matches!(
+            of("/opt/homebrew/Cellar/fico/0.1.0/bin/fico"),
+            Installation::Homebrew
+        ));
+        assert!(matches!(
+            of("/home/linuxbrew/.linuxbrew/Cellar/fico/0.1.0_1/bin/fico"),
+            Installation::Homebrew
+        ));
+        assert!(matches!(
+            of("/opt/homebrew/Cellar/other/0.1.0/bin/fico"),
+            Installation::Other { .. }
+        ));
+        // With `/`, which Windows reads as `\`, so this runs on every OS.
+        let packages = "C:/Users/hare/AppData/Local/Microsoft/WinGet/Packages";
+        let source = "Microsoft.Winget.Source_8wekyb3d8bbwe";
+        assert!(matches!(
+            of(&format!("{packages}/FICO.CLI_{source}/fico.exe")),
+            Installation::Winget
+        ));
+        assert!(matches!(
+            of(&format!("{packages}/fico.cli_{source}/fico.exe")),
+            Installation::Winget
+        ));
+        assert!(matches!(
+            of(&format!("{packages}/FICO.CLIX_{source}/fico.exe")),
+            Installation::Other { .. }
+        ));
     }
 
     #[test]
