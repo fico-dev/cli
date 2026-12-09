@@ -90,11 +90,16 @@ impl Docs {
 ///
 /// # Errors
 ///
-/// A usage error when `file` ends with a path separator, as a directory
-/// does: adding `.md` would name a hidden file in it.
+/// A usage error when `file` names a directory: it ends with a path
+/// separator or with `.` or `..`. Adding `.md` would name a hidden file in it.
 fn markdown_file(file: PathBuf) -> Result<PathBuf> {
     let text = file.to_string_lossy();
-    if text.is_empty() || text.ends_with(path::is_separator) {
+    let last = text.rsplit(path::is_separator).next().unwrap_or_default();
+    if text.is_empty()
+        || text.ends_with(path::is_separator)
+        || file.file_name().is_none()
+        || last == "."
+    {
         return Err(Error::Usage(format!(
             "`--output` needs a file name, such as `cli.md`, not `{text}`."
         )));
@@ -391,7 +396,7 @@ mod tests {
 
     #[test]
     fn a_directory_or_an_empty_name_is_a_usage_error() {
-        for file in ["", "docs/", "/"] {
+        for file in ["", "docs/", "/", ".", "..", "docs/.", "docs/.."] {
             assert!(
                 matches!(markdown_file(file.into()), Err(Error::Usage(_))),
                 "{file:?}"
