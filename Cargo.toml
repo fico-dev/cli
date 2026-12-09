@@ -79,7 +79,11 @@ pkg-fmt = "zip"
 
 # The .deb and .rpm packages, which `scripts/build.sh --deb --rpm` writes
 # with cargo-deb and cargo-generate-rpm from a musl build, which is static,
-# so the packages need no other package. They install `fico` to /usr/bin.
+# so the packages need no other package. They install `fico` to /usr/bin,
+# and its completion scripts for bash, zsh and fish where each shell finds
+# them, which `scripts/build.sh` writes to `completions` next to the binary
+# first. zsh's directory is Debian's `vendor-completions` in the .deb, and
+# `site-functions` in the .rpm, as Fedora's zsh reads.
 [package.metadata.deb]
 name = "fico-cli"
 maintainer = "FICO"
@@ -91,6 +95,9 @@ priority = "optional"
 depends = ""
 assets = [
     ["target/release/fico", "usr/bin/", "755"],
+    ["target/release/completions/fico.bash", "usr/share/bash-completion/completions/fico", "644"],
+    ["target/release/completions/_fico", "usr/share/zsh/vendor-completions/_fico", "644"],
+    ["target/release/completions/fico.fish", "usr/share/fish/vendor_completions.d/fico.fish", "644"],
     ["README.md", "usr/share/doc/fico-cli/README.md", "644"],
 ]
 
@@ -99,6 +106,9 @@ name = "fico-cli"
 auto-req = "no"
 assets = [
     { source = "target/release/fico", dest = "/usr/bin/fico", mode = "755" },
+    { source = "target/release/completions/fico.bash", dest = "/usr/share/bash-completion/completions/fico", mode = "644" },
+    { source = "target/release/completions/_fico", dest = "/usr/share/zsh/site-functions/_fico", mode = "644" },
+    { source = "target/release/completions/fico.fish", dest = "/usr/share/fish/vendor_completions.d/fico.fish", mode = "644" },
     { source = "LICENSE", dest = "/usr/share/licenses/fico-cli/LICENSE", mode = "644", doc = true },
     { source = "README.md", dest = "/usr/share/doc/fico-cli/README.md", mode = "644", doc = true },
 ]

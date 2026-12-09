@@ -27,8 +27,11 @@ class Fico < Formula
     end
   end
 
+  # The completions for bash, zsh and fish, which `fico completion generate
+  # <shell>` prints.
   def install
     bin.install "fico"
+    generate_completions_from_executable(bin/"fico", "completion", "generate")
   end
 
   test do

@@ -178,20 +178,28 @@ scripts/build.sh --release --target x86_64-unknown-linux-gnu --no-build --packag
 ```
 
 The musl builds also go into the `.deb` and `.rpm` packages, which install
-`fico` to `/usr/bin`. The musl binary is static, so they depend on no other
+`fico` to `/usr/bin`, and its completion scripts for bash, zsh and fish where
+each shell finds them. The musl binary is static, so they depend on no other
 package. `[package.metadata.deb]` and `[package.metadata.generate-rpm]` in
 `Cargo.toml` describe them, and `scripts/build.sh --deb --rpm` builds them
 with [cargo-deb](https://github.com/kornelski/cargo-deb) and
 [cargo-generate-rpm](https://github.com/cat-in-136/cargo-generate-rpm), at the
-versions that the workflow installs, which Dependabot doesn't update. An rpm
-version can't have `-`, so `0.2.0-rc.1` becomes `0.2.0~rc.1` in both
-packages, which orders it before `0.2.0`. After building a musl wheel as
-above:
+versions that the workflow installs, which Dependabot doesn't update. It runs
+the binary first, `fico completion generate`, to write the completion
+scripts, so each package builds on a machine of its architecture: the arm64
+Linux builds run on `ubuntu-24.04-arm`. An rpm version can't have `-`, so
+`0.2.0-rc.1` becomes `0.2.0~rc.1` in both packages, which orders it before
+`0.2.0`. After building a musl wheel as above:
 
 ```bash
 cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
 scripts/build.sh --release --target x86_64-unknown-linux-musl --no-build --deb --rpm
+scripts/check-packages.sh dist
 ```
+
+`scripts/check-packages.sh` reads each package back with dpkg and rpm and
+checks that it holds `fico` and the three completion scripts. The release runs
+it, and so does CI's `packages` job on every PR, on both architectures.
 
 ### Homebrew and winget
 
