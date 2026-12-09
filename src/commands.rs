@@ -58,11 +58,14 @@ pub(crate) enum Root {
     Version(version::Version),
 }
 
+/// The line that ends the root's help, and that follows the title of
+/// `fico docs`'s reference.
+pub(crate) const MADE_BY: &str = "Made by FICO® with ❤️";
+
 /// The root command, `fico`, as the derive types build it, with its
-/// epilog, dim and italic: a `--` line, an empty line, and "Made by FICO®
-/// with ❤️".
+/// epilog, dim and italic: a `--` line, an empty line, and [`MADE_BY`].
 pub(crate) fn command() -> Command {
-    Cli::command().after_long_help(crate::message::epilog("--\n\nMade by FICO® with ❤️"))
+    Cli::command().after_long_help(crate::message::epilog(&format!("--\n\n{MADE_BY}")))
 }
 
 /// Runs `command`.

@@ -20,7 +20,7 @@ fn reference() -> String {
 fn prints_the_reference_on_stdout_as_markdown() {
     let page = reference();
     assert!(
-        page.starts_with("# fico CLI reference\n\n- [`fico`](#fico)\n"),
+        page.starts_with("# FICO CLI Reference\n\nMade by FICO® with ❤️\n\n- [`fico`](#fico)\n"),
         "{page}"
     );
     assert!(page.ends_with("```\n"), "{page}");
@@ -29,8 +29,8 @@ fn prints_the_reference_on_stdout_as_markdown() {
     let run = Fico::new(&["docs"]).env("CLICOLOR_FORCE", "1").run();
     assert_eq!(run.stdout(), page);
     assert!(!page.contains('\x1b'));
-    // The root's footer is not examples.
-    assert!(!page.contains("Made by FICO"), "{page}");
+    // The root's footer follows the title, and only there.
+    assert_eq!(page.matches("Made by FICO").count(), 1, "{page}");
 }
 
 #[test]

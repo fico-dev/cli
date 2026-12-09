@@ -116,10 +116,12 @@ fn markdown_file(file: PathBuf) -> Result<PathBuf> {
 }
 
 /// The reference of `root` and of every command under it that isn't
-/// hidden, as markdown: a title, the table of contents, then a section per
-/// command, groups included, depth first.
+/// hidden, as markdown: the title, [`MADE_BY`](crate::commands::MADE_BY),
+/// the table of contents, then a section per command, groups included,
+/// depth first.
 ///
-/// The root's epilog is left out: it is the help's footer, not examples.
+/// The root's epilog, the help's footer, is left out of its section: its
+/// line follows the title instead.
 pub(crate) fn markdown(root: Command) -> String {
     let mut root = root.after_long_help(None::<&str>);
     // Sets the commands' full names, such as `fico mcp serve`, and their
@@ -128,8 +130,11 @@ pub(crate) fn markdown(root: Command) -> String {
     let mut contents = String::new();
     let mut sections = String::new();
     walk(&mut root, 0, &mut contents, &mut sections);
-    let title = format!("# {} CLI reference", root.get_name());
-    format!("{title}\n\n{contents}\n{}", sections.trim_end()) + "\n"
+    let made_by = crate::commands::MADE_BY;
+    format!(
+        "# FICO CLI Reference\n\n{made_by}\n\n{contents}\n{}\n",
+        sections.trim_end()
+    )
 }
 
 /// Appends the entry of `command` to `contents`, at `depth`, and its
