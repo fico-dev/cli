@@ -126,6 +126,22 @@ impl Fico {
         Run(output)
     }
 
+    /// Runs the command with its stdout piped to a reader that closes it
+    /// right away, as `fico … | head` has it once `head` is done, and waits
+    /// for it. Its stdout is empty.
+    pub fn run_with_closed_stdout(mut self) -> Run {
+        let mut child = start(
+            self.command
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
+        );
+        drop(child.stdout.take());
+        let output = child.wait_with_output().expect("fico ends");
+        let _ = std::fs::remove_dir_all(&self.home);
+        Run(output)
+    }
+
     /// Runs the command with its stdin and stderr on a terminal, a
     /// pseudo-terminal, so that it can ask questions, and its stdout piped.
     /// Each of `answers` waits until the terminal shows its text, then

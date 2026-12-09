@@ -34,6 +34,15 @@ fn prints_the_reference_on_stdout_as_markdown() {
 }
 
 #[test]
+fn a_closed_stdout_is_not_an_error() {
+    // The page is larger than a pipe's buffer, so its write always meets
+    // the closed pipe.
+    let run = Fico::new(&["docs"]).run_with_closed_stdout();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr());
+    assert_eq!(run.stderr(), "");
+}
+
+#[test]
 fn has_a_section_for_every_command_in_its_contents() {
     let page = reference();
     let entries: Vec<(&str, &str)> = page

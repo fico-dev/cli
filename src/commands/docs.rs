@@ -61,12 +61,12 @@ impl Docs {
         match self.output {
             None => {
                 let mut stdout = io::stdout().lock();
-                stdout
+                let written = stdout
                     .write_all(page.as_bytes())
-                    .and_then(|()| stdout.flush())
-                    .map_err(|e| {
-                        Error::Failed(format!("Could not write the reference to stdout: {e}"))
-                    })?;
+                    .and_then(|()| stdout.flush());
+                message::unless_closed(written).map_err(|e| {
+                    Error::Failed(format!("Could not write the reference to stdout: {e}"))
+                })?;
             }
             Some(file) => {
                 let file = markdown_file(file)?;
