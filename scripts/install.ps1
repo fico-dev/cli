@@ -277,6 +277,7 @@ To uninstall, run: fico uninstall. It keeps your profiles, unless --all.
             }
         }
         Write-Host "$Tip Next, open a new terminal, then run: fico configuration create"
+        Write-Host "$Tip To turn on tab completion for fico, run: fico completion install"
     }
 
     try {

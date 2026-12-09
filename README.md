@@ -114,16 +114,62 @@ updates the way it was installed, as `fico update` says:
 - cargo-binstall: `cargo binstall fico-cli`
 - `.deb` or `.rpm`: install the latest release's package, as above
 
+### Tab completion
+
+```bash
+fico completion install
+```
+
+It sets up tab completion of `fico`'s commands and options for your shell,
+from `SHELL`, in its startup file: bash, zsh, fish or PowerShell.
+`fico completion install zsh` sets up zsh, say, instead. Open a new shell to
+use it. It loads the completions of the `fico` that runs the first time you
+press Tab after `fico`, so your shell starts as fast as before, the
+completions follow `fico update`, and the setup does nothing once `fico` is
+gone. Homebrew, apt and dnf
+install the completions for bash, zsh and fish with `fico`, so for their
+`fico` it only sets up PowerShell.
+
+`fico completion uninstall` takes it out, as `fico uninstall` does. Homebrew,
+winget, uv, pip and cargo can't, so run `fico completion uninstall` before you
+uninstall `fico` with them.
+
+To set it up yourself instead, as in a dotfiles repository, load the script of
+`fico completion generate` in your shell's startup file. These lines load it
+each time the shell starts, which takes bash and zsh some tens of
+milliseconds. `fico uninstall` names them, but leaves them for you to remove.
+
+```bash
+# bash, in ~/.bashrc
+if command -v fico >/dev/null 2>&1; then eval "$(fico completion generate bash)"; fi
+# zsh, in ~/.zshrc, after compinit
+if (( $+commands[fico] )); then eval "$(fico completion generate zsh)"; fi
+```
+
+```fish
+# fish, in ~/.config/fish/completions/fico.fish
+if command -q fico; fico completion generate fish | source; end
+```
+
+```powershell
+# PowerShell, in $PROFILE
+if (Get-Command fico -ErrorAction SilentlyContinue) { fico completion generate powershell | Out-String | Invoke-Expression }
+```
+
+For Elvish, add `eval (fico completion generate elvish | slurp)` to `rc.elv`.
+
 ### Uninstall
 
 ```bash
 fico uninstall
 ```
 
-It deletes `fico` and takes it out of your `PATH`, and keeps your profiles in
+It deletes `fico`, takes it out of your `PATH`, takes out the tab completion
+that `fico completion install` set up, and keeps your profiles in
 `$HOME/.fico`. `fico uninstall --all` deletes them too, but not other files in
 that directory. Any other `fico` uninstalls the way it was installed, as
-`fico uninstall` says:
+`fico uninstall` says, after `fico completion uninstall` if you set up tab
+completion:
 
 - Homebrew: `brew uninstall fico`
 - winget: `winget uninstall FICO.CLI`
