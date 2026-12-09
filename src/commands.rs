@@ -16,6 +16,7 @@ pub(crate) mod auth;
 pub(crate) mod cache;
 pub(crate) mod configuration;
 pub(crate) mod decision;
+pub(crate) mod docs;
 pub(crate) mod mcp;
 pub(crate) mod uninstall;
 pub(crate) mod update;
@@ -49,6 +50,7 @@ pub(crate) enum Root {
     // other variants.
     #[command(subcommand)]
     Decision(Box<decision::Decision>),
+    Docs(docs::Docs),
     #[command(subcommand)]
     Mcp(mcp::Mcp),
     Uninstall(uninstall::Uninstall),
@@ -70,6 +72,7 @@ pub(crate) async fn run(command: Root) -> Result<Value> {
         Root::Cache(command) => command.run().await,
         Root::Configuration(command) => command.run().await,
         Root::Decision(command) => command.run().await,
+        Root::Docs(command) => command.run(),
         Root::Mcp(command) => command.run().await,
         Root::Uninstall(command) => command.run().await,
         Root::Update(command) => command.run().await,
