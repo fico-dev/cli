@@ -14,6 +14,7 @@ use crate::{Error, Result};
 
 pub(crate) mod auth;
 pub(crate) mod cache;
+pub(crate) mod completion;
 pub(crate) mod configuration;
 pub(crate) mod decision;
 pub(crate) mod mcp;
@@ -44,6 +45,8 @@ pub(crate) enum Root {
     #[command(subcommand)]
     Cache(cache::Cache),
     #[command(subcommand)]
+    Completion(completion::Completion),
+    #[command(subcommand)]
     Configuration(configuration::Configuration),
     // Boxed, since its commands' options make it much larger than the
     // other variants.
@@ -68,6 +71,7 @@ pub(crate) async fn run(command: Root) -> Result<Value> {
     match command {
         Root::Auth(command) => command.run().await,
         Root::Cache(command) => command.run().await,
+        Root::Completion(command) => command.run().await,
         Root::Configuration(command) => command.run().await,
         Root::Decision(command) => command.run().await,
         Root::Mcp(command) => command.run().await,
