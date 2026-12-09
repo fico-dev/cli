@@ -319,7 +319,11 @@ fn install_writes_powershell_the_profiles_of_windows_powershell() {
         .documents()
         .join("WindowsPowerShell")
         .join("profile.ps1");
-    assert!(modified.contains(&profile), "{modified:?}");
+    assert!(
+        modified.contains(&profile),
+        "{modified:?}\n{}",
+        run.stderr()
+    );
     assert!(user.read(&profile).contains("Invoke-Expression"));
 }
 

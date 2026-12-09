@@ -360,6 +360,10 @@ async fn run_powershell(program: &str, script: &str) -> Option<String> {
     let output = tokio::process::Command::new(program)
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .stdin(std::process::Stdio::null())
+        // Another PowerShell's module path can keep this one from loading
+        // its own modules (`Get-ExecutionPolicy` is in one), so it builds
+        // its default.
+        .env_remove("PSModulePath")
         .output()
         .await
         .ok()?;
@@ -397,6 +401,11 @@ pub(crate) async fn powershell_files(places: &Places, quiet: bool) -> Result<Vec
     let mut blocked = Vec::new();
     for powershell in &places.powershells {
         let Some(policy) = run_powershell(powershell.program, "Get-ExecutionPolicy").await else {
+            blocked.push(format!(
+                "Could not run {} to read its execution policy, so its completions were not \
+                 set up. Once it runs, run `fico completion install powershell` again.",
+                powershell.title
+            ));
             continue;
         };
         let profile = powershell.dir.join("profile.ps1");
