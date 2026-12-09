@@ -345,7 +345,7 @@ async fn documents(user: &Path) -> PathBuf {
     }
     let script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
         [Environment]::GetFolderPath('MyDocuments')";
-    if let Some(dir) = run_powershell("powershell.exe", script).await
+    if let Ran::Output(dir) = run_powershell("powershell.exe", script).await
         && !dir.is_empty()
     {
         return PathBuf::from(dir);
@@ -353,11 +353,21 @@ async fn documents(user: &Path) -> PathBuf {
     user.join("Documents")
 }
 
-/// What `script` prints in the PowerShell `program`, trimmed, or `None`
-/// when it can't run or fails.
+/// The result of running a script in a PowerShell.
 #[cfg(windows)]
-async fn run_powershell(program: &str, script: &str) -> Option<String> {
-    let output = tokio::process::Command::new(program)
+enum Ran {
+    /// What the script printed, trimmed.
+    Output(String),
+    /// The PowerShell is not installed.
+    Missing,
+    /// The PowerShell is installed but could not run the script.
+    Failed,
+}
+
+/// Runs `script` in the PowerShell `program`.
+#[cfg(windows)]
+async fn run_powershell(program: &str, script: &str) -> Ran {
+    let output = match tokio::process::Command::new(program)
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .stdin(std::process::Stdio::null())
         // Another PowerShell's module path can keep this one from loading
@@ -366,11 +376,16 @@ async fn run_powershell(program: &str, script: &str) -> Option<String> {
         .env_remove("PSModulePath")
         .output()
         .await
-        .ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    {
+        Ok(output) => output,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ran::Missing,
+        Err(_) => return Ran::Failed,
+    };
+    if output.status.success() {
+        Ran::Output(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    } else {
+        Ran::Failed
+    }
 }
 
 /// Whether the execution policy `policy`, as `Get-ExecutionPolicy` prints
@@ -388,9 +403,9 @@ fn runs_profiles(policy: &str) -> bool {
 
 /// The profiles where `fico completion install powershell` writes. On
 /// Windows, those of each PowerShell that runs and runs profiles; a
-/// PowerShell whose execution policy runs none is left out, with a warning
-/// that says how to allow them. Elsewhere, PowerShell's, whose execution
-/// policy does nothing.
+/// PowerShell that isn't installed is left out, and so is one whose execution
+/// policy runs none or that can't run, with a warning that says what to do.
+/// Elsewhere, PowerShell's, whose execution policy does nothing.
 ///
 /// # Errors
 ///
@@ -400,13 +415,18 @@ pub(crate) async fn powershell_files(places: &Places, quiet: bool) -> Result<Vec
     let mut files = Vec::new();
     let mut blocked = Vec::new();
     for powershell in &places.powershells {
-        let Some(policy) = run_powershell(powershell.program, "Get-ExecutionPolicy").await else {
-            blocked.push(format!(
-                "Could not run {} to read its execution policy, so its completions were not \
-                 set up. Once it runs, run `fico completion install powershell` again.",
-                powershell.title
-            ));
-            continue;
+        let policy = match run_powershell(powershell.program, "Get-ExecutionPolicy").await {
+            Ran::Output(policy) => policy,
+            // Not installed: a stock Windows has no PowerShell 7.
+            Ran::Missing => continue,
+            Ran::Failed => {
+                blocked.push(format!(
+                    "Could not run {} to read its execution policy, so its completions were \
+                     not set up. Once it runs, run `fico completion install powershell` again.",
+                    powershell.title
+                ));
+                continue;
+            }
         };
         let profile = powershell.dir.join("profile.ps1");
         if runs_profiles(&policy) {
