@@ -119,6 +119,16 @@ pub(crate) fn format_bytes(bytes: u64) -> String {
     }
 }
 
+/// `written`, the outcome of a write to stdout, as a success when the
+/// reader closed stdout (a broken pipe), as `fico … | head` does once
+/// `head` has its lines: the command did what it was asked.
+pub(crate) fn unless_closed(written: io::Result<()>) -> io::Result<()> {
+    match written {
+        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        written => written,
+    }
+}
+
 /// Writes `line` on stderr.
 fn print(line: &str) {
     let _ = writeln!(anstream::stderr(), "{line}");

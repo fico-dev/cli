@@ -25,6 +25,13 @@ fn writes_the_result_to_the_output_file() {
 }
 
 #[test]
+fn a_closed_stdout_is_not_an_error() {
+    let run = Fico::new(&["version"]).run_with_closed_stdout();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr());
+    assert_eq!(run.stderr(), "");
+}
+
+#[test]
 fn quiet_drops_the_messages() {
     let dir = temp_dir("quiet");
     let file = dir.join("version.json");
