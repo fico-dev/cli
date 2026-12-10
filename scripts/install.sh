@@ -361,6 +361,7 @@ main() {
         say "💡 Add \`$BIN_DIR\` to your PATH to run fico."
     fi
     say "✨ Next, open a new shell, then run: fico configuration create"
+    say "✨ To turn on tab completion for fico, run: fico completion install"
 }
 
 main "$@"

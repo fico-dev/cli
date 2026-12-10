@@ -83,31 +83,42 @@ jobs:
   # pyproject.toml. The musl builds also go into the .deb and .rpm
   # packages: they are static, so the packages need no other package.
   #
+  # Each binary builds on a runner of its architecture, so that the package
+  # step can run it to write the completion scripts that the packages
+  # install.
+  #
   # The build jobs have no token, because the build runs the dependencies'
   # build scripts and macros, and any of them could read a token in the job.
   build-linux:
     name: cli / build (${{ matrix.target }})
     needs: check
     if: needs.check.outputs.needed == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
             compatibility: manylinux2014
           - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
             compatibility: manylinux_2_28
           - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
             compatibility: musllinux_1_2
             linux-packages: true
           - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
             compatibility: musllinux_1_2
             linux-packages: true
     steps:
       # Besides the build's hosts, the job reaches the `uv` release and the
       # Python that uv installs (releases.astral.sh, or GitHub's release
-      # assets), PyPI for maturin and zig, and the artifact storage.
+      # assets), PyPI for maturin and zig, and the artifact storage. On the
+      # arm64 runners, harden-runner's community tier enforces nothing: it
+      # says so in the log and lets every connection through. It stays, so
+      # that it applies there once it supports them.
       - name: harden runner
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
@@ -170,17 +181,11 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
 
-      # dpkg and rpm read each package back, as they would to install it.
+      # dpkg and rpm read each package back, as they would to install it,
+      # and each package must hold the completion scripts.
       - name: check the .deb and .rpm packages
         if: matrix.linux-packages
-        run: |
-          for deb in dist/*.deb; do
-            dpkg-deb --info "$deb"
-            dpkg-deb --contents "$deb"
-          done
-          for rpm in dist/*.rpm; do
-            rpm --query --info --list --package "$rpm"
-          done
+        run: bash scripts/check-packages.sh dist
 
       - name: upload the wheel
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

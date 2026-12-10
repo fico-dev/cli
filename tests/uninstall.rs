@@ -1,6 +1,7 @@
 //! `fico uninstall`, through a copy of the `fico` binary installed in a
 //! temporary FICO home as the install script installs it, with a temporary
-//! home directory for the shell startup files. On Windows, it runs with
+//! home directory for the shell startup files, and a temporary Documents
+//! folder for the PowerShell profiles. On Windows, it runs with
 //! `--no-modify-path`, so that it leaves the user Path of the machine as it
 //! is.
 
@@ -50,13 +51,22 @@ impl Machine {
         if cfg!(windows) {
             argv.push("--no-modify-path");
         }
-        Fico::binary(&self.exe, &argv)
+        self.fico(&argv)
+    }
+
+    /// The installed `fico` with `args`, on this machine.
+    fn fico(&self, args: &[&str]) -> Fico {
+        Fico::binary(&self.exe, args)
             .env("FICO_HOME", self.home.to_str().unwrap())
             .env("HOME", self.user.to_str().unwrap())
             .env("USERPROFILE", self.user.to_str().unwrap())
             .env(
                 "XDG_CONFIG_HOME",
                 self.user.join(".config").to_str().unwrap(),
+            )
+            .env(
+                "FICO_DOCUMENTS_DIR",
+                self.user.join("Documents").to_str().unwrap(),
             )
             .env_remove("ZDOTDIR")
     }
@@ -333,4 +343,91 @@ fn says_how_to_uninstall_what_the_install_script_did_not_install() {
     );
     assert!(exe.exists());
     let _ = std::fs::remove_dir_all(brew);
+}
+
+/// The comment above each line that `fico completion install` adds.
+const COMPLETION_MARKER: &str = "# Added by fico completion install.";
+
+#[test]
+fn takes_out_the_completions_too() {
+    let machine = Machine::new();
+    let bashrc = machine.user.join(".bashrc");
+    std::fs::write(&bashrc, "alias ll='ls -l'\n").unwrap();
+    let install = machine.fico(&["completion", "install", "bash"]).run();
+    assert_eq!(install.code(), Some(0), "{}", install.stderr());
+    assert!(
+        std::fs::read_to_string(&bashrc)
+            .unwrap()
+            .contains(COMPLETION_MARKER)
+    );
+
+    let run = machine.uninstall(&["--yes"]).run();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr());
+    machine.wait_for_the_binary();
+    assert_eq!(
+        std::fs::read_to_string(&bashrc).unwrap(),
+        "alias ll='ls -l'\n"
+    );
+    let modified = run.json()["modified"].clone();
+    assert!(has(&strings(&modified), ".bashrc"), "{modified}");
+    assert!(
+        run.stderr()
+            .contains("Removed the completions for bash from `~/.bashrc`."),
+        "{}",
+        run.stderr()
+    );
+}
+
+#[test]
+fn another_install_says_to_take_out_the_completions_first() {
+    let machine = Machine::new();
+    // A `fico` that the install script didn't install.
+    std::fs::remove_file(machine.home.join("install.json")).unwrap();
+    let other = machine.user.join("elsewhere");
+    let without = machine
+        .uninstall(&["--yes"])
+        .env("FICO_HOME", other.to_str().unwrap())
+        .run();
+    assert_eq!(without.code(), Some(1), "{}", without.stderr());
+    assert!(
+        !without.stderr().contains("fico completion uninstall"),
+        "{}",
+        without.stderr()
+    );
+
+    std::fs::write(
+        machine.user.join(".zshrc"),
+        format!(
+            "{COMPLETION_MARKER} Remove these two lines to undo.\n{}\n",
+            zsh_line(&machine)
+        ),
+    )
+    .unwrap();
+    let with = machine
+        .uninstall(&["--yes"])
+        .env("FICO_HOME", other.to_str().unwrap())
+        .run();
+    assert_eq!(with.code(), Some(1), "{}", with.stderr());
+    assert!(
+        with.stderr()
+            .contains("First, run `fico completion uninstall`"),
+        "{}",
+        with.stderr()
+    );
+    assert!(machine.exe.exists());
+}
+
+/// The line that `fico completion install zsh` writes, from a temporary
+/// home directory where it writes it.
+fn zsh_line(machine: &Machine) -> String {
+    let user = temp_dir("zsh-line");
+    let run = machine
+        .fico(&["completion", "install", "zsh"])
+        .env("HOME", user.to_str().unwrap())
+        .env("USERPROFILE", user.to_str().unwrap())
+        .run();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr());
+    let text = std::fs::read_to_string(user.join(".zshrc")).unwrap();
+    let _ = std::fs::remove_dir_all(&user);
+    text.lines().nth(1).unwrap().to_owned()
 }

@@ -11,6 +11,7 @@ use fico_sdk::config;
 use serde_json::{Value, json};
 
 use crate::commands;
+use crate::commands::completion::startup::{self, Places};
 use crate::installation::{self, Installation};
 use crate::message;
 use crate::options::{self, Quiet, Yes};
@@ -37,7 +38,9 @@ const DATA: [&str; 4] = ["config.yaml", "auth", "cache", "decision"];
 /// the install script put it: from `~/.bashrc`, `~/.bash_profile` and
 /// `~/.zshrc`, it removes the two lines that the script added, and it
 /// deletes fish's `conf.d/fico.fish`; on Windows, it removes the directory
-/// from the user Path. `--no-modify-path` leaves PATH as it is.
+/// from the user Path. `--no-modify-path` leaves PATH as it is. It also
+/// takes out the tab completion that `fico completion install` set up, as
+/// `fico completion uninstall` does, even with `--no-modify-path`.
 ///
 /// The rest of the FICO home, `$HOME/.fico` or `FICO_HOME`, stays: your
 /// profiles, credentials and cache, for a later install. `--all` deletes
@@ -48,7 +51,9 @@ const DATA: [&str; 4] = ["config.yaml", "auth", "cache", "decision"];
 ///
 /// Only a `fico` that the install script or `just install` installed
 /// uninstalls itself. One that uv, pip, cargo, Homebrew, winget, apt or dnf
-/// installed uninstalls with them: the command says how.
+/// installed uninstalls with them: the command says how, and, when `fico
+/// completion install` set up completion, to run `fico completion
+/// uninstall` first, since they leave it.
 #[derive(Args)]
 #[command(
     args = options::general(),
@@ -101,7 +106,7 @@ impl Uninstall {
         let quiet = self.quiet.quiet;
         let (home, exe) = match Installation::detect()? {
             Installation::Script { home, exe } | Installation::Source { home, exe } => (home, exe),
-            other => return Err(other.cannot_uninstall()),
+            other => return Err(cannot_uninstall(&other).await),
         };
         let bin = home.join("bin");
         // The FICO home of the profiles, which is the one of the install
@@ -129,8 +134,27 @@ impl Uninstall {
         }
 
         let mut done = Done::default();
-        // First, while `bin` exists, so that the paths in the PATH lines,
-        // which may go through symlinks, resolve to it.
+        // The completions, before anything is deleted, so that a startup
+        // file that can't be written stops the command first. Even with
+        // `--no-modify-path`, which is only about PATH: the lines do
+        // nothing once fico is gone, but they are fico's to take out.
+        if let Ok(places) = Places::find().await {
+            let removed = startup::remove(&places, quiet)?;
+            done.deleted.extend(
+                removed
+                    .deleted
+                    .iter()
+                    .map(|path| path.display().to_string()),
+            );
+            done.modified.extend(
+                removed
+                    .modified
+                    .iter()
+                    .map(|path| path.display().to_string()),
+            );
+        }
+        // While `bin` exists, so that the paths in the PATH lines, which
+        // may go through symlinks, resolve to it.
         if !self.no_modify_path {
             remove_from_path(&bin, quiet, &mut done).await?;
         }
@@ -187,6 +211,23 @@ impl Uninstall {
             None => {}
         }
         Ok(json!({"deleted": done.deleted, "modified": done.modified}))
+    }
+}
+
+/// The error of `fico uninstall` for an installation that it doesn't
+/// uninstall, with, when `fico completion install` set up completion, how
+/// to take it out first, since the package manager leaves it.
+async fn cannot_uninstall(installation: &Installation) -> Error {
+    let set_up = match Places::find().await {
+        Ok(places) => startup::is_set_up(&places),
+        Err(_) => false,
+    };
+    match installation.cannot_uninstall() {
+        Error::Failed(text) if set_up => Error::Failed(format!(
+            "{text} First, run `fico completion uninstall`, which takes out the completions \
+             that `fico completion install` set up in your startup files."
+        )),
+        error => error,
     }
 }
 

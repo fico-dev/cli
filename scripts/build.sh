@@ -15,9 +15,10 @@ Usage: scripts/build.sh [--release] [--target TRIPLE] [--sdk PATH] [--install] [
   --install        Copy the binary to $FICO_HOME/bin (default: $HOME/.fico/bin).
   --package        Write dist/fico-<version>-<os>-<arch>.tar.gz (.zip on Windows) and its .sha256.
   --deb            Write dist/fico-<version>-linux-<arch>.deb and its .sha256, with cargo-deb.
-                   Needs --release and a Linux target.
+                   Needs --release and a Linux target that runs on this machine.
   --rpm            Write dist/fico-<version>-linux-<arch>.rpm and its .sha256, with
-                   cargo-generate-rpm. Needs --release and a Linux target.
+                   cargo-generate-rpm. Needs --release and a Linux target that runs on
+                   this machine.
   --no-build       Don't build: install or package the binary that an earlier build left.
 EOF
 }
@@ -270,6 +271,20 @@ if [ "$PACKAGE" = true ]; then
     esac
     echo "✅ Packaged dist/$ARCHIVE."
     write_sha256 "$ARCHIVE"
+fi
+
+# The completion scripts for bash, zsh and fish that the .deb and .rpm
+# install, which the binary writes to `completions` next to it, where
+# Cargo.toml's assets are. So the binary must run here: build each package on
+# a machine of its architecture.
+if [ "$DEB" = true ] || [ "$RPM" = true ]; then
+    COMPLETIONS="$(dirname "$BINARY")/completions"
+    mkdir -p "$COMPLETIONS" || error "Could not create '${COMPLETIONS#"$REPO_ROOT"/}'."
+    for ENTRY in bash:fico.bash zsh:_fico fish:fico.fish; do
+        "$BINARY" completion generate "${ENTRY%%:*}" > "$COMPLETIONS/${ENTRY#*:}" ||
+            error "Could not write the completion script for ${ENTRY%%:*}: '${BINARY#"$REPO_ROOT"/}' must run on this machine."
+    done
+    echo "✅ Wrote the completion scripts to ${COMPLETIONS#"$REPO_ROOT"/}."
 fi
 
 # cargo-deb and cargo-generate-rpm find the binary in cargo's target dir, as
