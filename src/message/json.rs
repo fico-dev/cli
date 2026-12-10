@@ -16,7 +16,8 @@ use crate::{Error, Result};
 ///
 /// # Errors
 ///
-/// A failure when stdout can't be written, e.g. a closed pipe.
+/// A failure when stdout can't be written, but not when its reader closed
+/// it, as `fico … | head` does.
 pub(crate) fn print_json(value: &Value) -> Result<()> {
     let colored =
         io::stdout().is_terminal() && AutoStream::choice(&io::stdout()) != ColorChoice::Never;
@@ -35,7 +36,8 @@ pub(crate) fn print_json(value: &Value) -> Result<()> {
                 .and_then(|()| stdout.flush())
         }
     };
-    written.map_err(|e| Error::Failed(format!("Could not write the result to stdout: {e}")))
+    super::unless_closed(written)
+        .map_err(|e| Error::Failed(format!("Could not write the result to stdout: {e}")))
 }
 
 /// Object keys in JSON: bold blue.

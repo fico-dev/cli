@@ -16,6 +16,7 @@ pub(crate) mod auth;
 pub(crate) mod cache;
 pub(crate) mod configuration;
 pub(crate) mod decision;
+pub(crate) mod docs;
 pub(crate) mod mcp;
 pub(crate) mod uninstall;
 pub(crate) mod update;
@@ -49,6 +50,7 @@ pub(crate) enum Root {
     // other variants.
     #[command(subcommand)]
     Decision(Box<decision::Decision>),
+    Docs(docs::Docs),
     #[command(subcommand)]
     Mcp(mcp::Mcp),
     Uninstall(uninstall::Uninstall),
@@ -56,11 +58,14 @@ pub(crate) enum Root {
     Version(version::Version),
 }
 
+/// The line that ends the root's help, and that follows the title of
+/// `fico docs`'s reference.
+pub(crate) const MADE_BY: &str = "Made by FICO® with ❤️";
+
 /// The root command, `fico`, as the derive types build it, with its
-/// epilog, dim and italic: a `--` line, an empty line, and "Made by FICO®
-/// with ❤️".
+/// epilog, dim and italic: a `--` line, an empty line, and [`MADE_BY`].
 pub(crate) fn command() -> Command {
-    Cli::command().after_long_help(crate::message::epilog("--\n\nMade by FICO® with ❤️"))
+    Cli::command().after_long_help(crate::message::epilog(&format!("--\n\n{MADE_BY}")))
 }
 
 /// Runs `command`.
@@ -70,6 +75,7 @@ pub(crate) async fn run(command: Root) -> Result<Value> {
         Root::Cache(command) => command.run().await,
         Root::Configuration(command) => command.run().await,
         Root::Decision(command) => command.run().await,
+        Root::Docs(command) => command.run(),
         Root::Mcp(command) => command.run().await,
         Root::Uninstall(command) => command.run().await,
         Root::Update(command) => command.run().await,
