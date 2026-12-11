@@ -15,7 +15,14 @@ if ($LASTEXITCODE -ne 0) {
     $dlls
     exit $LASTEXITCODE
 }
-$runtime = @($dlls -match '^\s*(vcruntime|msvcp|api-ms-win-crt-)' | ForEach-Object { $_.Trim() })
+$dlls = @($dlls -match '^\s+\S+\.dll$' | ForEach-Object { $_.Trim() })
+# Every Windows binary needs kernel32.dll at least, so none means that
+# dumpbin's output wasn't read right.
+if ($dlls.Count -eq 0) {
+    Write-Error "dumpbin listed no DLL for $Binary."
+}
+Write-Output "$Binary needs: $($dlls -join ', ')."
+$runtime = @($dlls -match '^(vcruntime|msvcp|api-ms-win-crt-)')
 if ($runtime.Count -gt 0) {
     Write-Error "$Binary needs the Visual C++ runtime: $($runtime -join ', ')."
 }
