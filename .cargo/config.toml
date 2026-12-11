@@ -1,0 +1,7 @@
+# A clean Windows has no Visual C++ runtime, so `fico.exe` links it in
+# instead of needing its DLLs. CI's Windows build checks that it does.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

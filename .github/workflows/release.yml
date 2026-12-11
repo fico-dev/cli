@@ -257,6 +257,12 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
 
+      - name: check the binary needs no C runtime DLL
+        if: runner.os == 'Windows'
+        run: pwsh -File scripts/check-c-runtime.ps1 "target/$TARGET/release/fico.exe"
+        env:
+          TARGET: ${{ matrix.target }}
+
       # Apple Silicon only runs a binary with a valid code signature.
       - name: check the code signature
         if: runner.os == 'macOS'

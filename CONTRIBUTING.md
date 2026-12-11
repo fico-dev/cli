@@ -94,6 +94,10 @@ its GitHub action instead of `just zizmor`. harden-runner blocks the Ubuntu
 jobs' outbound connections to any host outside the job's `allowed-endpoints`;
 on macOS and Windows, it can only audit them.
 
+A clean Windows has no Visual C++ runtime, so `.cargo/config.toml` links it
+into `fico.exe`. On Windows, CI's `build` job and the release's builds check
+that `fico.exe` needs none of its DLLs, with `scripts/check-c-runtime.ps1`.
+
 `Cargo.lock` is committed, so CI builds the exact dependency versions you
 tested. Dependabot updates them, the pinned actions, and the Python tools in
 `pyproject.toml`, in weekly PRs. CI's zizmor comes from its action, so it can

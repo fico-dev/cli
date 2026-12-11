@@ -115,6 +115,10 @@ jobs:
 
       - name: build the binary
         run: just build
+
+      - name: check the binary needs no C runtime DLL
+        if: runner.os == 'Windows'
+        run: pwsh -File scripts/check-c-runtime.ps1 target/debug/fico.exe
   # Checks that all unit, doc and integration tests pass, on each OS.
   test:
     name: cli / test (${{ matrix.os }})
