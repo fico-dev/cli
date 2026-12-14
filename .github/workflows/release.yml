@@ -34,7 +34,7 @@ jobs:
       tag: ${{ steps.decide.outputs.tag }}
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -120,7 +120,7 @@ jobs:
       # says so in the log and lets every connection through. It stays, so
       # that it applies there once it supports them.
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -226,7 +226,7 @@ jobs:
         shell: bash
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -307,7 +307,7 @@ jobs:
       # that a public repository's attestations use, and the attestations
       # API.
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -347,7 +347,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -393,7 +393,7 @@ jobs:
       # crate, and its index to package it. harden-runner always allows the
       # GitHub host that hands out the OIDC token.
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -442,7 +442,7 @@ jobs:
       # The job reaches the `uv` release, the artifact storage, and PyPI, to get
       # the token, list the files it has, and upload the wheels.
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -486,7 +486,7 @@ jobs:
       contents: write # to create the tag and the release
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -574,7 +574,7 @@ jobs:
       # The job reaches the GitHub API, for the token, SHA256SUMS and the
       # push, and the release's assets.
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -670,7 +670,7 @@ jobs:
       # The job reaches komac's release, the zips that komac reads, and the
       # GitHub API, which komac pushes and opens the PR with.
       - name: harden runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
