@@ -150,7 +150,7 @@ jobs:
 
       # No cache: a release must not build with files that another run wrote.
       - name: install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.5"
           enable-cache: false
@@ -244,7 +244,7 @@ jobs:
 
       # No cache, as in `build-linux`.
       - name: install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.5"
           enable-cache: false
@@ -457,7 +457,7 @@ jobs:
 
       # The job needs no checkout: it only uploads the built wheels.
       - name: install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.5"
           enable-cache: false
