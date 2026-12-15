@@ -88,11 +88,13 @@ says whether it cleaned. The tests run with `just test -q`, which prints a dot
 per passing test and a failing test's output in full.
 
 CI (`.github/workflows/ci.yml`) runs the same `just` recipes on every pull
-request, one job per hook, except the cleanup, on Ubuntu. The `build` and
-`test` jobs also run on macOS and Windows. The `zizmor` job runs zizmor through
-its GitHub action instead of `just zizmor`. harden-runner blocks the Ubuntu
-jobs' outbound connections to any host outside the job's `allowed-endpoints`;
-on macOS and Windows, it can only audit them.
+request, one job per hook, except the cleanup and zizmor, on Ubuntu. The `build`
+and `test` jobs also run on macOS and Windows. zizmor runs on every pull request
+from the organization's shared workflow, [`zizmor.yml` in
+`fico-dev/.github`](https://github.com/fico-dev/.github/blob/main/.github/workflows/zizmor.yml),
+which an organization ruleset requires. harden-runner blocks the Ubuntu jobs'
+outbound connections to any host outside the job's `allowed-endpoints`; on macOS
+and Windows, it can only audit them.
 
 A clean Windows has no Visual C++ runtime, so `.cargo/config.toml` links it
 into `fico.exe`. On Windows, CI's `build` job and the release's builds check
@@ -100,8 +102,8 @@ that `fico.exe` needs none of its DLLs, with `scripts/check-c-runtime.ps1`.
 
 `Cargo.lock` is committed, so CI builds the exact dependency versions you
 tested. Dependabot updates them, the pinned actions, and the Python tools in
-`pyproject.toml`, in weekly PRs. CI's zizmor comes from its action, so it can
-differ from `pyproject.toml`'s until both Dependabot PRs are merged.
+`pyproject.toml`, in weekly PRs. The shared workflow's zizmor comes from its
+action, so it can differ from `pyproject.toml`'s, which `just zizmor` runs.
 
 ## Cleaning build artifacts
 
