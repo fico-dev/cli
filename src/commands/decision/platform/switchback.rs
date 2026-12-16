@@ -157,8 +157,8 @@ impl Create {
             name: self.name,
             description: self.description,
             comparison: TestComparisonSingle {
-                baseline_environment_id: self.baseline_environment_id,
-                candidate_environment_id: self.candidate_environment_id,
+                baseline_instance_id: self.baseline_environment_id,
+                candidate_instance_id: self.candidate_environment_id,
             },
             unit_duration_minutes: self.unit_duration_minutes,
             units: self.units,

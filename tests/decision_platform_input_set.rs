@@ -204,7 +204,7 @@ async fn create_without_a_source_fails_with_the_sdk_message() {
     assert_eq!(run.stdout(), "");
     assert!(
         run.stderr().ends_with(
-            "❌ Error: Invalid argument: set one source: `environment_id` (with a time range), \
+            "❌ Error: Invalid argument: set one source: `instance_id` (with a time range), \
              `run_ids` or `inputs`.\n"
         ),
         "{}",

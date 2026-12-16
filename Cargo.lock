@@ -490,9 +490,9 @@ dependencies = [
 
 [[package]]
 name = "fico-sdk"
-version = "0.0.2"
+version = "0.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91883cb1ce909dc3aec62dbb10ab54d47b58272f9670686b118530a922adcf72"
+checksum = "f61bc2c3d9f2df834dc3082d44aa8df30f62f16afeb36edfeddce63144300dfd"
 dependencies = [
  "aws-lc-rs",
  "flate2",

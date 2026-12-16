@@ -137,7 +137,7 @@ impl Create {
             input_set_id: self.input_set_id,
             name: self.name,
             description: self.description,
-            environment_id: self.environment_id,
+            instance_id: self.environment_id,
             start_time: self.start_time,
             end_time: self.end_time,
             maximum_runs: self.maximum_runs,

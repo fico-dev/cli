@@ -311,7 +311,7 @@ impl Clone {
             input_dir: new.input.input_dir,
             managed_input_id: new.managed_input_id,
             upload_id: new.upload_id,
-            environment_id: new.environment_id,
+            instance_id: new.environment_id,
             name: new.name,
             description: new.description,
             options: new.options,
@@ -543,7 +543,7 @@ impl Create {
             input_dir: new.input.input_dir,
             managed_input_id: new.managed_input_id,
             upload_id: new.upload_id,
-            environment_id: new.environment_id,
+            instance_id: new.environment_id,
             name: new.name,
             description: new.description,
             options: new.options,
@@ -1208,7 +1208,7 @@ impl Track {
         };
         let params = RunTrackParams {
             tracked_run,
-            environment_id: self.environment_id,
+            instance_id: self.environment_id,
             content_format: self.content_format,
         };
         let workspace = self.workspace.workspace_id;

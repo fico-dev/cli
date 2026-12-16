@@ -171,8 +171,8 @@ impl Create {
             acceptance_id: self.acceptance_id,
             name: self.name,
             description: self.description,
-            baseline_environment_id: self.baseline_environment_id,
-            candidate_environment_id: self.candidate_environment_id,
+            baseline_instance_id: self.baseline_environment_id,
+            candidate_instance_id: self.candidate_environment_id,
             input_set_id: self.input_set_id,
             metrics: options::json_list("metrics", &self.metrics)?,
         };

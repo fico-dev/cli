@@ -4,11 +4,11 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 use fico_sdk::decision::platform::{
-    BuildCreateParams, EnvironmentCreateParams, EnvironmentUpdateParams, Platform, PushEvent,
+    BuildCreateParams, InstanceCreateParams, InstanceUpdateParams, Platform, PushEvent,
     PushProgress, WorkspaceCreateParams, WorkspaceDeleteParams, WorkspacePushParams,
     WorkspaceUpdateParams,
 };
-use fico_sdk::decision::{Build, Environment};
+use fico_sdk::decision::{Build, Instance};
 use jiff::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -144,8 +144,8 @@ impl Create {
             name: self.name,
             description: self.description,
             is_workflow: options::either(self.is_workflow, self.no_is_workflow),
-            default_environment_id: self.defaults.default_environment_id,
-            default_experiment_environment: self.defaults.default_experiment_environment,
+            default_instance_id: self.defaults.default_environment_id,
+            default_experiment_instance: self.defaults.default_experiment_environment,
             exist_ok: self.exist_ok,
         };
         let workspace = params.workspace_id.clone();
@@ -609,7 +609,7 @@ pub(crate) struct Pushed {
     /// The new build.
     pub(crate) build: Build,
     /// The environment that runs the build, or `null`.
-    pub(crate) environment: Option<Environment>,
+    pub(crate) environment: Option<Instance>,
 }
 
 impl PushFlow {
@@ -651,7 +651,7 @@ impl PushFlow {
         }
         match &link {
             Some(Link::Update(environment))
-                if !platform.environment_exists(&workspace, environment).await? =>
+                if !platform.instance_exists(&workspace, environment).await? =>
             {
                 return Err(Error::Failed(format!(
                     "Used option `--update-environment` but environment `{environment}` does \
@@ -659,7 +659,7 @@ impl PushFlow {
                 )));
             }
             Some(Link::Create(environment))
-                if platform.environment_exists(&workspace, environment).await? =>
+                if platform.instance_exists(&workspace, environment).await? =>
             {
                 return Err(Error::Failed(format!(
                     "Used option `--create-environment` but environment `{environment}` \
@@ -777,7 +777,7 @@ impl PushFlow {
                 &format!(
                     "Pushed workspace `{workspace}`, created build `{build_id}` and linked it to \
                      environment `{}`.",
-                    environment.environment_id
+                    environment.instance_id
                 ),
             ),
             None => message::message(
@@ -803,7 +803,7 @@ struct Target<'a> {
 impl Target<'_> {
     /// Asks which environment to link the build to, then whether to update
     /// it or create it, and returns the environment it linked, if any.
-    async fn ask(&self, answers: &mut impl Answers) -> Result<Option<Environment>> {
+    async fn ask(&self, answers: &mut impl Answers) -> Result<Option<Instance>> {
         let Target {
             platform,
             workspace,
@@ -824,7 +824,7 @@ impl Target<'_> {
             );
             return Ok(None);
         }
-        if platform.environment_exists(workspace, environment).await? {
+        if platform.instance_exists(workspace, environment).await? {
             let question =
                 format!("Environment `{environment}` exists. Link it to build `{build}`?");
             if !answers.yes(&question).await? {
@@ -850,7 +850,7 @@ impl Target<'_> {
 
     /// Points the existing `environment` at the build, changing only its
     /// build.
-    async fn update(&self, environment: &str) -> Result<Environment> {
+    async fn update(&self, environment: &str) -> Result<Instance> {
         let Target {
             workspace,
             build,
@@ -861,13 +861,13 @@ impl Target<'_> {
             quiet,
             &format!("Updating environment `{environment}` to use build `{build}`..."),
         );
-        let params = EnvironmentUpdateParams {
+        let params = InstanceUpdateParams {
             build_id: Some(build.to_owned()),
-            ..EnvironmentUpdateParams::default()
+            ..InstanceUpdateParams::default()
         };
         let updated = self
             .platform
-            .update_environment(workspace, environment, params)
+            .update_instance(workspace, environment, params)
             .await
             .map_err(|error| {
                 commands::not_found(
@@ -886,7 +886,7 @@ impl Target<'_> {
     }
 
     /// Creates `environment`, which runs the build.
-    async fn create(&self, environment: &str) -> Result<Environment> {
+    async fn create(&self, environment: &str) -> Result<Instance> {
         let Target {
             workspace,
             build,
@@ -898,23 +898,23 @@ impl Target<'_> {
             quiet,
             &format!("Creating a new environment with ID `{environment}`..."),
         );
-        let params = EnvironmentCreateParams {
-            environment_id: Some(environment.to_owned()),
+        let params = InstanceCreateParams {
+            instance_id: Some(environment.to_owned()),
             description: Some(format!(
                 "Environment created automatically from push at {now}"
             )),
-            ..EnvironmentCreateParams::default()
+            ..InstanceCreateParams::default()
         };
         let created = self
             .platform
-            .create_environment(workspace, build, params)
+            .create_instance(workspace, build, params)
             .await?;
         message::success(
             quiet,
             &format!(
                 "New environment `{}` created using build `{build}` for workspace \
                  `{workspace}`.",
-                created.environment_id
+                created.instance_id
             ),
         );
         Ok(created)
@@ -1107,8 +1107,8 @@ impl Update {
         let params = WorkspaceUpdateParams {
             name: self.name,
             description: self.description,
-            default_environment_id: self.defaults.default_environment_id,
-            default_experiment_environment: self.defaults.default_experiment_environment,
+            default_instance_id: self.defaults.default_environment_id,
+            default_experiment_instance: self.defaults.default_experiment_environment,
             settings: options::json("settings", self.settings.as_deref())?,
             locked: options::either(self.locked, self.no_locked),
         };

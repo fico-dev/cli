@@ -211,7 +211,7 @@ async fn create_sends_no_configuration_without_its_options() {
     assert_eq!(requests[0].target, ENVIRONMENTS);
     assert_eq!(body["version_id"], "v1");
     let id = body["id"].as_str().unwrap();
-    assert!(id.starts_with("environment-"), "{id}");
+    assert!(id.starts_with("instance-"), "{id}");
     assert_eq!(body["name"], id);
     assert!(body.get("configuration").is_none(), "{body}");
 }

@@ -971,7 +971,7 @@ async fn push_step(
         environment_id = pushed
             .environment
             .as_ref()
-            .map(|environment| environment.environment_id.clone());
+            .map(|environment| environment.instance_id.clone());
         tutorial.build = Some(commands::json(pushed.build)?);
         tutorial.environment = pushed.environment.map(commands::json).transpose()?;
     }
@@ -1018,7 +1018,7 @@ async fn platform_run_step(
     let params = PlatformRunParams {
         input_file: input.input_file,
         input_dir: input.input_dir,
-        environment_id: environment.map(str::to_owned),
+        instance_id: environment.map(str::to_owned),
         ..PlatformRunParams::default()
     };
     let created = platform_run::create(platform, workspace_id, params, false).await?;

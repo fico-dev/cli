@@ -1,8 +1,8 @@
 //! `fico decision platform environment`: the environments of a workspace.
 
 use clap::{Args, Subcommand};
-use fico_sdk::decision::platform::{EnvironmentCreateParams, EnvironmentUpdateParams};
-use fico_sdk::decision::{ContentFormat, EnvironmentConfiguration, Format};
+use fico_sdk::decision::platform::{InstanceCreateParams, InstanceUpdateParams};
+use fico_sdk::decision::{ContentFormat, Format, InstanceConfiguration};
 use serde_json::{Value, json};
 
 use crate::commands;
@@ -86,9 +86,9 @@ pub(crate) struct Configuration {
 
 impl Configuration {
     /// The SDK's configuration, when any of the options is given.
-    fn options(self) -> Result<Option<EnvironmentConfiguration>> {
+    fn options(self) -> Result<Option<InstanceConfiguration>> {
         let options = options::map("options", &self.options)?;
-        let configuration = EnvironmentConfiguration {
+        let configuration = InstanceConfiguration {
             execution_class: self.execution_class,
             format: self.content_format.map(Format::from),
             options: (!options.is_empty()).then_some(options),
@@ -96,7 +96,7 @@ impl Configuration {
             queuing: self.queuing.options(),
             integration_id: self.integration_id,
         };
-        Ok((configuration != EnvironmentConfiguration::default()).then_some(configuration))
+        Ok((configuration != InstanceConfiguration::default()).then_some(configuration))
     }
 }
 
@@ -182,20 +182,20 @@ pub(crate) struct Create {
 impl Create {
     /// Runs `fico decision platform environment create`.
     pub(crate) async fn run(self) -> Result<Value> {
-        let params = EnvironmentCreateParams {
-            environment_id: self.environment_id,
+        let params = InstanceCreateParams {
+            instance_id: self.environment_id,
             name: self.name,
             description: self.description,
             configuration: self.configuration.options()?,
             exist_ok: self.exist_ok,
         };
-        let environment = params.environment_id.clone();
+        let environment = params.instance_id.clone();
         message::in_progress(self.quiet.quiet, "Creating environment...");
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &self.workspace.workspace_id, self.quiet.quiet)
             .await?;
         let result = platform
-            .create_environment(&self.workspace.workspace_id, &self.build_id, params)
+            .create_instance(&self.workspace.workspace_id, &self.build_id, params)
             .await
             .map_err(|error| match &environment {
                 Some(environment) => commands::already_exists(
@@ -207,11 +207,11 @@ impl Create {
         match self.exist_ok {
             true => message::success(
                 self.quiet.quiet,
-                &format!("Environment `{}` is ready.", result.environment_id),
+                &format!("Environment `{}` is ready.", result.instance_id),
             ),
             false => message::success(
                 self.quiet.quiet,
-                &format!("Created environment `{}`.", result.environment_id),
+                &format!("Created environment `{}`.", result.instance_id),
             ),
         };
         commands::json(result)
@@ -276,7 +276,7 @@ impl Delete {
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &workspace, self.quiet.quiet).await?;
         platform
-            .delete_environment(&workspace, &environment_id)
+            .delete_instance(&workspace, &environment_id)
             .await
             .map_err(|error| {
                 commands::not_found(
@@ -333,7 +333,7 @@ impl Exists {
         configuration::ensure_workspace(&platform, &workspace.workspace_id, self.quiet.quiet)
             .await?;
         let exists = platform
-            .environment_exists(&workspace.workspace_id, &environment_id)
+            .instance_exists(&workspace.workspace_id, &environment_id)
             .await?;
         // Exit 1 when it doesn't.
         match exists {
@@ -388,7 +388,7 @@ impl Get {
         configuration::ensure_workspace(&platform, &workspace.workspace_id, self.quiet.quiet)
             .await?;
         let result = platform
-            .get_environment(&workspace.workspace_id, &environment_id)
+            .get_instance(&workspace.workspace_id, &environment_id)
             .await
             .map_err(|error| {
                 commands::not_found(
@@ -430,12 +430,9 @@ impl List {
         message::in_progress(self.quiet.quiet, "Listing environments...");
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &workspace, self.quiet.quiet).await?;
-        let result = platform
-            .list_environments(&workspace)
-            .await
-            .map_err(|error| {
-                commands::not_found(error, &format!("Workspace `{workspace}` was not found."))
-            })?;
+        let result = platform.list_instances(&workspace).await.map_err(|error| {
+            commands::not_found(error, &format!("Workspace `{workspace}` was not found."))
+        })?;
         commands::json(result)
     }
 }
@@ -524,7 +521,7 @@ impl Update {
             workspace,
             environment_id,
         } = self.address;
-        let params = EnvironmentUpdateParams {
+        let params = InstanceUpdateParams {
             name: self.name,
             description: self.description,
             build_id: self.build_id,
@@ -539,7 +536,7 @@ impl Update {
         configuration::ensure_workspace(&platform, &workspace.workspace_id, self.quiet.quiet)
             .await?;
         let result = platform
-            .update_environment(&workspace.workspace_id, &environment_id, params)
+            .update_instance(&workspace.workspace_id, &environment_id, params)
             .await
             .map_err(|error| {
                 commands::not_found(

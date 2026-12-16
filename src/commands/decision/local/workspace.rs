@@ -380,7 +380,7 @@ impl Sync {
         let platform = configuration::platform(&self.profile, quiet).await?;
         let params = WorkspaceSyncParams {
             run_ids: self.run_id,
-            environment_id: self.environment_id,
+            instance_id: self.environment_id,
         };
         let synced = sync_flow(
             &configuration::local()?,
