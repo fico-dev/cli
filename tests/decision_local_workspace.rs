@@ -456,8 +456,8 @@ fn synced_runs(src: &Path, run_id: &str) -> Value {
 /// URL on `bucket` per upload, then the created run, `run-<i>`.
 fn sync_responses(bucket: &MockServer, uploads: &[usize]) -> Vec<MockResponse> {
     let mut responses = vec![MockResponse::json(200, json!({ "id": "routing" }))];
-    // Without `--environment-id`, the SDK reads it again, for its default
-    // environment, once a run is to be synced: none here, so the platform's
+    // Without `--instance-id`, the SDK reads it again, for its default
+    // instance, once a run is to be synced: none here, so the platform's
     // fallback.
     if !uploads.is_empty() {
         responses.push(MockResponse::json(200, json!({ "id": "routing" })));
@@ -596,13 +596,13 @@ async fn sync_registers_the_workspace_and_syncs_the_runs_that_ended() {
     );
 
     let requests = server.requests();
-    // The workspace check, then the default environment's read.
+    // The workspace check, then the default instance's read.
     let mut expected = vec!["GET /v1/applications/routing".to_owned(); 2];
     for uploads in [3, 2] {
         for _ in 0..uploads {
             expected.push("POST /v1/applications/routing/runs/uploadurl".to_owned());
         }
-        // The workspace has no default environment: none, for the
+        // The workspace has no default instance: none, for the
         // platform's fallback.
         expected.push("POST /v1/applications/routing/runs".to_owned());
     }
@@ -734,13 +734,13 @@ async fn sync_syncs_only_the_runs_given() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn sync_records_the_runs_in_the_environment_with_the_profile() {
+async fn sync_records_the_runs_in_the_instance_with_the_profile() {
     let sandbox = Sandbox::new();
     let src = sandbox.workspace("routing");
     sandbox.register("routing", "routing");
     write_run(&src, "local-done", "succeeded", 1);
     let bucket = bucket(3).await;
-    // The workspace check; `production` needs no default environment.
+    // The workspace check; `production` needs no default instance.
     let mut responses = vec![MockResponse::json(200, json!({ "id": "routing" }))];
     responses.extend(track_responses(&bucket, &[3]));
     let server = MockServer::start(responses).await;
@@ -761,7 +761,7 @@ async fn sync_records_the_runs_in_the_environment_with_the_profile() {
         "routing",
         "--platform-workspace-id",
         "routing",
-        "--environment-id",
+        "--instance-id",
         "production",
         "--profile",
         "staging",

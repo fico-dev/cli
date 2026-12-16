@@ -68,7 +68,7 @@ pub(crate) struct Address {
     run_id: String,
 }
 
-/// The options of a new run: its input, environment, name, description,
+/// The options of a new run: its input, instance, name, description,
 /// options and configuration.
 #[derive(Debug, Args)]
 pub(crate) struct NewRun {
@@ -83,10 +83,10 @@ pub(crate) struct NewRun {
     /// ID of an upload, from `fico decision platform upload create`.
     #[arg(long, short = 'u', value_name = "UPLOAD_ID")]
     upload_id: Option<String>,
-    /// ID of the environment. `default` is the workspace's default
-    /// environment.
-    #[arg(long, short = 'e', value_name = "ENVIRONMENT_ID")]
-    environment_id: Option<String>,
+    /// ID of the instance. `default` is the workspace's default
+    /// instance.
+    #[arg(long, short = 'e', value_name = "INSTANCE_ID")]
+    instance_id: Option<String>,
     /// Name of the run.
     #[arg(long, short = 'n', value_name = "NAME")]
     name: Option<String>,
@@ -126,7 +126,7 @@ struct NewRunParams {
     input: RunInput,
     managed_input_id: Option<String>,
     upload_id: Option<String>,
-    environment_id: Option<String>,
+    instance_id: Option<String>,
     name: Option<String>,
     description: Option<String>,
     options: BTreeMap<String, String>,
@@ -159,7 +159,7 @@ impl NewRun {
             input,
             managed_input_id: self.managed_input_id,
             upload_id: self.upload_id,
-            environment_id: self.environment_id,
+            instance_id: self.instance_id,
             name: self.name,
             description: self.description,
             options: options::map("options", &self.options)?,
@@ -222,10 +222,10 @@ impl Cancel {
 
 /// Start a run with the input and configuration of an existing run.
 ///
-/// The new run gets the cloned run's input, environment, name, description,
+/// The new run gets the cloned run's input, instance, name, description,
 /// options and configuration, unless an option replaces them: `--input`, the
 /// JSON on stdin, `--managed-input-id` or `--upload-id` for the input, and
-/// `--environment-id`, `--name`, `--description`, `--options`,
+/// `--instance-id`, `--name`, `--description`, `--options`,
 /// `--execution-class`, `--content-format`, `--secrets-id`,
 /// `--integration-id`, `--queuing`, `--no-queuing`, `--priority`,
 /// `--run-type` and `--ensemble-id` for the rest. Each configuration field is replaced on its own, so `--priority`
@@ -311,7 +311,7 @@ impl Clone {
             input_dir: new.input.input_dir,
             managed_input_id: new.managed_input_id,
             upload_id: new.upload_id,
-            environment_id: new.environment_id,
+            instance_id: new.instance_id,
             name: new.name,
             description: new.description,
             options: new.options,
@@ -448,8 +448,8 @@ fn failed_run(error: &fico_sdk::Error) -> Option<String> {
 /// Starts a run of the workspace on an input: `--input`, a JSON file, a
 /// tar.gz or a directory of files; `--managed-input-id`; `--upload-id`, for
 /// data uploaded with `fico decision platform data upload`; or else the JSON
-/// on stdin. Without `--environment-id`, the run uses the workspace's default
-/// environment.
+/// on stdin. Without `--instance-id`, the run uses the workspace's default
+/// instance.
 ///
 /// The command prints the run's ID and returns while the run goes on. With
 /// `--tail`, it first follows the run's logs on stderr, as `[<timestamp>]
@@ -543,7 +543,7 @@ impl Create {
             input_dir: new.input.input_dir,
             managed_input_id: new.managed_input_id,
             upload_id: new.upload_id,
-            environment_id: new.environment_id,
+            instance_id: new.instance_id,
             name: new.name,
             description: new.description,
             options: new.options,
@@ -750,7 +750,7 @@ impl Get {
 /// Get a run's information and metadata, without its output.
 ///
 /// Gets the run's name, description and metadata: its status, timing,
-/// environment, build, format, sizes and options. It downloads no output, so
+/// instance, build, format, sizes and options. It downloads no output, so
 /// it is the quick way to check on a run; `fico decision platform run get`
 /// gets the output too.
 #[derive(Args)]
@@ -1090,9 +1090,9 @@ impl Logs {
 /// `--input`, a JSON file, a tar.gz or a directory of files, or else the JSON
 /// on stdin. The output is `--run-output`, a JSON file or a directory of
 /// files, and `--logs` is a text file to read the logs from. `--metrics` and
-/// `--assets` are JSON, inline or as `@FILE`. Without `--environment-id`,
-/// the run is recorded in the `latest` environment; `default` records it in
-/// the workspace's default environment.
+/// `--assets` are JSON, inline or as `@FILE`. Without `--instance-id`,
+/// the run is recorded in the `latest` instance; `default` records it in
+/// the workspace's default instance.
 #[derive(Args)]
 #[command(
     args = options::general(),
@@ -1165,12 +1165,12 @@ pub(crate) struct Track {
     /// Description of the run.
     #[arg(long, short = 'd', value_name = "DESCRIPTION")]
     description: Option<String>,
-    // The environment to record it in: a field, so no env var.
-    /// ID of the environment to record the run in. Defaults to `latest`.
-    /// `default` is the workspace's default environment, or the platform's
+    // The instance to record it in: a field, so no env var.
+    /// ID of the instance to record the run in. Defaults to `latest`.
+    /// `default` is the workspace's default instance, or the platform's
     /// `devint`, which needs no push, when the workspace has none.
-    #[arg(long, short = 'e', value_name = "ENVIRONMENT_ID")]
-    environment_id: Option<String>,
+    #[arg(long, short = 'e', value_name = "INSTANCE_ID")]
+    instance_id: Option<String>,
     /// Content format of the input and output.
     #[arg(long, short = 'c', value_name = "FORMAT", value_parser = options::content_format())]
     content_format: Option<ContentFormat>,
@@ -1208,7 +1208,7 @@ impl Track {
         };
         let params = RunTrackParams {
             tracked_run,
-            environment_id: self.environment_id,
+            instance_id: self.instance_id,
             content_format: self.content_format,
         };
         let workspace = self.workspace.workspace_id;

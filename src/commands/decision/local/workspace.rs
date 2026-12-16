@@ -308,9 +308,9 @@ impl Registered {
 ///
 /// Uploads the runs of the local workspace that have ended, every one or
 /// those of `--run-id`, as runs of the platform workspace
-/// `--platform-workspace-id`, in its default environment or in
-/// `--environment-id`. A run synced to that platform workspace before, or
-/// with `--environment-id` to that environment, is skipped, so syncing again
+/// `--platform-workspace-id`, in its default instance or in
+/// `--instance-id`. A run synced to that platform workspace before, or
+/// with `--instance-id` to that instance, is skipped, so syncing again
 /// uploads only the new runs. Find the local workspace by `--workspace-id`,
 /// `--src` or both; with neither, it is the one in the current directory. A
 /// directory that is not registered yet is registered.
@@ -338,11 +338,11 @@ Examples:
           --platform-workspace-id routing --run-id local-3k9x0q2a \\
           --run-id local-7m2c1d9e
 
-  - Sync the runs of the workspace `routing` to the environment `production`
-    of the platform workspace `routing`, with the profile `staging`.
+  - Sync the runs of the workspace `routing` to the instance `production` of
+    the platform workspace `routing`, with the profile `staging`.
 
       $ fico decision local workspace sync --workspace-id routing \\
-          --platform-workspace-id routing --environment-id production \\
+          --platform-workspace-id routing --instance-id production \\
           --profile staging
 ",
 )]
@@ -353,14 +353,14 @@ pub(crate) struct Sync {
     /// ID of the platform workspace to sync the runs to.
     #[arg(long, value_name = "PLATFORM_WORKSPACE_ID")]
     platform_workspace_id: String,
-    // A field that the command sets: the environment to record the runs
+    // A field that the command sets: the instance to record the runs
     // in, so it reads no env var.
-    /// ID of the platform environment to record the runs in. Defaults to the
-    /// platform workspace's default environment, which `default` also names,
+    /// ID of the platform instance to record the runs in. Defaults to the
+    /// platform workspace's default instance, which `default` also names,
     /// or the platform's `devint`, which needs no push, when the workspace
     /// has none.
-    #[arg(long, short = 'e', value_name = "ENVIRONMENT_ID")]
-    environment_id: Option<String>,
+    #[arg(long, short = 'e', value_name = "INSTANCE_ID")]
+    instance_id: Option<String>,
     // The runs to sync, repeated: sources, not an address.
     /// ID of a local run to sync. Repeat it for each one, or separate them
     /// with commas, as `local-1,local-2`. Defaults to every run, oldest
@@ -380,7 +380,7 @@ impl Sync {
         let platform = configuration::platform(&self.profile, quiet).await?;
         let params = WorkspaceSyncParams {
             run_ids: self.run_id,
-            environment_id: self.environment_id,
+            instance_id: self.instance_id,
         };
         let synced = sync_flow(
             &configuration::local()?,

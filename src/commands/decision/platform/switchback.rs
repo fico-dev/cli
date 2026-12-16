@@ -16,7 +16,7 @@ use crate::{Error, Result};
 /// Create and manage the switchback tests of a workspace.
 ///
 /// A switchback test alternates between a baseline and a candidate
-/// environment, unit of time by unit of time, picked at random, to compare
+/// instance, unit of time by unit of time, picked at random, to compare
 /// their results on live runs. It is created as a draft with its plan of
 /// units, then started, and it ends with its last unit or when it is
 /// stopped.
@@ -70,7 +70,7 @@ fn not_found(error: fico_sdk::Error, switchback_id: &str) -> Error {
 /// Create a switchback test, as a draft.
 ///
 /// The test's plan has `--units` units of `--unit-duration-minutes` minutes
-/// each, and each unit runs the baseline or the candidate environment,
+/// each, and each unit runs the baseline or the candidate instance,
 /// picked at random. It is created as a draft, which `fico decision
 /// platform switchback start` starts. The plan begins when the test starts,
 /// or at `--start`, which does not start the test: start it before then.
@@ -89,16 +89,16 @@ Examples:
     between `prod` and `staging` every hour for a day.
 
       $ fico decision platform switchback create --workspace-id hare \\
-          --switchback-id swap --baseline-environment-id prod \\
-          --candidate-environment-id staging --unit-duration-minutes 60 \\
+          --switchback-id swap --baseline-instance-id prod \\
+          --candidate-instance-id staging --unit-duration-minutes 60 \\
           --units 24
 
   - Have its plan begin on November 10 at 9:00 UTC, with 15-minute units for 8
     hours.
 
       $ fico decision platform switchback create --workspace-id hare \\
-          --switchback-id swap --baseline-environment-id prod \\
-          --candidate-environment-id staging --unit-duration-minutes 15 \\
+          --switchback-id swap --baseline-instance-id prod \\
+          --candidate-instance-id staging --unit-duration-minutes 15 \\
           --units 32 --start 2026-11-10T09:00:00Z
 
   - Name and describe it, and let the platform pick its ID.
@@ -106,7 +106,7 @@ Examples:
       $ fico decision platform switchback create --workspace-id hare \\
           --name \"Swap hourly\" \\
           --description \"Staging against prod, by the hour.\" \\
-          --baseline-environment-id prod --candidate-environment-id staging \\
+          --baseline-instance-id prod --candidate-instance-id staging \\
           --unit-duration-minutes 60 --units 24
 ",
 )]
@@ -123,14 +123,14 @@ pub(crate) struct Create {
     /// Description of the switchback test.
     #[arg(long, short = 'd', value_name = "DESCRIPTION")]
     description: Option<String>,
-    // The environment IDs are fields that the command sets, so they read no
+    // The instance IDs are fields that the command sets, so they read no
     // env var.
-    /// ID of the baseline environment.
-    #[arg(long, value_name = "ENVIRONMENT_ID")]
-    baseline_environment_id: String,
-    /// ID of the candidate environment.
-    #[arg(long, value_name = "ENVIRONMENT_ID")]
-    candidate_environment_id: String,
+    /// ID of the baseline instance.
+    #[arg(long, value_name = "INSTANCE_ID")]
+    baseline_instance_id: String,
+    /// ID of the candidate instance.
+    #[arg(long, value_name = "INSTANCE_ID")]
+    candidate_instance_id: String,
     /// How long each unit of the plan lasts, in minutes, from 1 to 10080 (a
     /// week).
     #[arg(long, value_name = "MINUTES")]
@@ -157,8 +157,8 @@ impl Create {
             name: self.name,
             description: self.description,
             comparison: TestComparisonSingle {
-                baseline_environment_id: self.baseline_environment_id,
-                candidate_environment_id: self.candidate_environment_id,
+                baseline_instance_id: self.baseline_instance_id,
+                candidate_instance_id: self.candidate_instance_id,
             },
             unit_duration_minutes: self.unit_duration_minutes,
             units: self.units,
@@ -275,7 +275,7 @@ impl Delete {
 
 /// Get a switchback test, including its runs.
 ///
-/// Gets the test's environments, its plan (which environment runs in each
+/// Gets the test's instances, its plan (which instance runs in each
 /// unit), its status, and every run it routed. `fico decision platform
 /// switchback metadata` gets its status without the rest.
 #[derive(Args)]

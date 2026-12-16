@@ -14,7 +14,7 @@ use crate::options::{self, Profile, Quiet, Workspace, Yes};
 /// Create and manage the secrets collections of a workspace.
 ///
 /// A secrets collection holds secrets that a decision model uses while it
-/// runs. An environment's configuration or a run names a collection, and the
+/// runs. An instance's configuration or a run names a collection, and the
 /// platform gives its secrets to the run as environment variables and files.
 /// The platform never returns the values of the secrets.
 #[derive(Subcommand)]
@@ -134,7 +134,7 @@ impl Create {
 
 /// Delete a secrets collection.
 ///
-/// The environments and runs that name the collection no longer get its
+/// The instances and runs that name the collection no longer get its
 /// secrets. In a terminal, the command asks for a confirmation first.
 /// `--yes` skips it, and is required without a terminal.
 #[derive(Args)]

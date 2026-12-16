@@ -15,7 +15,7 @@ use crate::options::{self, Profile, Quiet, Workspace, Yes};
 ///
 /// An ensemble definition says how to run several child runs of a
 /// workspace, and how to pick the best result among them. Its run groups set
-/// the environments and options to run with, and its evaluation rules pick
+/// the instances and options to run with, and its evaluation rules pick
 /// the best result by its metrics. Start an ensemble run with `fico decision
 /// platform run create --ensemble-id`.
 #[derive(Subcommand)]
@@ -56,9 +56,9 @@ pub(crate) struct Address {
 /// An ensemble run starts a child run for each run group and repetition,
 /// then picks the best of them with the evaluation rules.
 ///
-/// A run group runs an environment (`instance_id`), with `options` for the
+/// A run group runs an instance (`instance_id`), with `options` for the
 /// decision model and `repetitions`, the number of extra runs with the same
-/// environment and options. A rule compares a value of each run's metrics,
+/// instance and options. A rule compares a value of each run's metrics,
 /// at the JSONPath `statistics_path`, such as `$.result.value`. Rules apply
 /// in `index` order, from 0: the runs within the `tolerance` of the best one
 /// under a rule compete under the next.
@@ -71,7 +71,7 @@ pub(crate) struct Address {
     after_long_help = r#"Examples:
 
   - Create the ensemble definition `fast-or-cheap` of the workspace `hare`,
-    which runs the environment `prod` with the option `duration` at `5s` and at
+    which runs the instance `prod` with the option `duration` at `5s` and at
     `60s`, and keeps the result with the lowest `$.result.value`.
 
       $ fico decision platform ensemble create --workspace-id hare \

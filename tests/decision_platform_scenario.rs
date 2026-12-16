@@ -47,11 +47,11 @@ fn scenario(args: &[&'static str]) -> Vec<&'static str> {
 /// The path of the scenario tests of the workspace `hare`.
 const BATCH: &str = "/v1/applications/hare/experiments/batch";
 
-/// A scenario that runs the environment `environment` on the input set
+/// A scenario that runs the instance `instance` on the input set
 /// `input_set`.
-fn a_scenario(environment: &str, input_set: &str) -> Value {
+fn a_scenario(instance: &str, input_set: &str) -> Value {
     json!({
-        "instance_id": environment,
+        "instance_id": instance,
         "scenario_input": {
             "scenario_input_type": "input_set",
             "scenario_input_data": input_set,
@@ -59,8 +59,8 @@ fn a_scenario(environment: &str, input_set: &str) -> Value {
     })
 }
 
-/// The environment `id` of the workspace `hare`, as the platform sends it.
-fn environment(id: &str) -> MockResponse {
+/// The instance `id` of the workspace `hare`, as the platform sends it.
+fn instance(id: &str) -> MockResponse {
     MockResponse::json(
         200,
         json!({
@@ -181,9 +181,9 @@ async fn create_takes_scenarios_inline_from_a_file_and_repeated() {
     })
     .to_string();
     let responses = vec![
-        environment("production"),
+        instance("production"),
         input_set("storms", &["monday"]),
-        environment("staging"),
+        instance("staging"),
         input_set("heatwaves", &["tuesday"]),
         MockResponse::json(200, json!({ "id": "storms" })),
     ];
@@ -257,7 +257,7 @@ async fn create_takes_scenarios_inline_from_a_file_and_repeated() {
 async fn create_waits_until_the_test_finishes() {
     let scenarios = a_scenario("production", "storms").to_string();
     let mut responses = vec![
-        environment("production"),
+        instance("production"),
         input_set("storms", &["monday"]),
         MockResponse::json(200, json!({ "id": "storms" })),
         MockResponse::json(200, metadata("started")),
@@ -331,7 +331,7 @@ async fn create_names_the_item_of_a_bad_scenario_without_its_values() {
 async fn create_reads_no_env_var_for_the_new_id() {
     let scenarios = a_scenario("production", "storms").to_string();
     let responses = vec![
-        environment("production"),
+        instance("production"),
         input_set("storms", &["monday"]),
         MockResponse::json(200, json!({ "id": "scenario-new" })),
     ];

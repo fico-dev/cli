@@ -4,11 +4,11 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 use fico_sdk::decision::platform::{
-    BuildCreateParams, EnvironmentCreateParams, EnvironmentUpdateParams, Platform, PushEvent,
+    BuildCreateParams, InstanceCreateParams, InstanceUpdateParams, Platform, PushEvent,
     PushProgress, WorkspaceCreateParams, WorkspaceDeleteParams, WorkspacePushParams,
     WorkspaceUpdateParams,
 };
-use fico_sdk::decision::{Build, Environment};
+use fico_sdk::decision::{Build, Instance};
 use jiff::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -49,17 +49,17 @@ impl Workspaces {
     }
 }
 
-/// `--default-environment-id` and `--default-experiment-environment`.
+/// `--default-instance-id` and `--default-experiment-instance`.
 #[derive(Debug, Args)]
 pub(crate) struct Defaults {
-    /// ID of the environment that runs use by default, which the
-    /// environment ID `default` names. Can't be `default`.
-    #[arg(long, value_name = "ENVIRONMENT_ID")]
-    default_environment_id: Option<String>,
-    /// ID of the environment that experiments use by default. Can't be
+    /// ID of the instance that runs use by default, which the
+    /// instance ID `default` names. Can't be `default`.
+    #[arg(long, value_name = "INSTANCE_ID")]
+    default_instance_id: Option<String>,
+    /// ID of the instance that experiments use by default. Can't be
     /// `default`.
-    #[arg(long, value_name = "ENVIRONMENT_ID")]
-    default_experiment_environment: Option<String>,
+    #[arg(long, value_name = "INSTANCE_ID")]
+    default_experiment_instance: Option<String>,
 }
 
 /// Create a workspace.
@@ -100,12 +100,12 @@ Examples:
       $ fico decision platform workspace create --workspace-id hare-flow \\
           --is-workflow
 
-  - Create the workspace `hare`, whose runs use the environment `burrow` by
-    default, and whose experiments use the environment `burrow-next`.
+  - Create the workspace `hare`, whose runs use the instance `burrow` by default,
+    and whose experiments use the instance `burrow-next`.
 
       $ fico decision platform workspace create --workspace-id hare \\
-          --default-environment-id burrow \\
-          --default-experiment-environment burrow-next
+          --default-instance-id burrow \\
+          --default-experiment-instance burrow-next
 ",
 )]
 pub(crate) struct Create {
@@ -144,8 +144,8 @@ impl Create {
             name: self.name,
             description: self.description,
             is_workflow: options::either(self.is_workflow, self.no_is_workflow),
-            default_environment_id: self.defaults.default_environment_id,
-            default_experiment_environment: self.defaults.default_experiment_environment,
+            default_instance_id: self.defaults.default_instance_id,
+            default_experiment_instance: self.defaults.default_experiment_instance,
             exist_ok: self.exist_ok,
         };
         let workspace = params.workspace_id.clone();
@@ -178,7 +178,7 @@ impl Create {
 /// Delete a workspace.
 ///
 /// Deletes the workspace and everything in it, such as its builds,
-/// environments and runs. This cannot be undone. In a terminal, the command
+/// instances and runs. This cannot be undone. In a terminal, the command
 /// asks first; `--yes` skips the question, and is required without a
 /// terminal.
 ///
@@ -308,7 +308,7 @@ impl Exists {
 /// Get a workspace.
 ///
 /// Prints the workspace: its name and description, its kind, its default
-/// environments, whether it is locked, its settings, and the binary that
+/// instances, whether it is locked, its settings, and the binary that
 /// its last push uploaded.
 #[derive(Args)]
 #[command(
@@ -404,18 +404,18 @@ impl List {
 /// `workspace.yaml`.
 ///
 /// Then the command can create a build of what it pushed, and link the
-/// build to an environment: `--build` creates a build, and so does
-/// `--build-id`, with that ID; `--update-environment` points an existing
-/// environment at the new build, and `--create-environment` creates a new
-/// environment that runs it. `--no-build` only pushes. In a terminal,
+/// build to an instance: `--build` creates a build, and so does
+/// `--build-id`, with that ID; `--update-instance` points an existing
+/// instance at the new build, and `--create-instance` creates a new
+/// instance that runs it. `--no-build` only pushes. In a terminal,
 /// without these options, the command asks whether to create a build, with
-/// Yes preselected, then which environment to link it to. Without a
+/// Yes preselected, then which instance to link it to. Without a
 /// terminal, it creates no build unless one of these options asks for one,
-/// and links no environment unless one of the environment options says
+/// and links no instance unless one of the instance options says
 /// which.
 ///
-/// The build of `--build-id` and the environment of `--create-environment`
-/// must not exist yet, and the environment of `--update-environment` must
+/// The build of `--build-id` and the instance of `--create-instance`
+/// must not exist yet, and the instance of `--update-instance` must
 /// exist. The command checks them before it uploads anything.
 #[derive(Args)]
 #[command(
@@ -425,7 +425,7 @@ Examples:
 
   - Push the workspace in the directory `routing` to the workspace `hare`.
     In a terminal, the command then asks whether to create a build, and
-    which environment to link it to.
+    which instance to link it to.
 
       $ fico decision platform workspace push --workspace-id hare --src routing
 
@@ -435,16 +435,16 @@ Examples:
       $ fico decision platform workspace push --workspace-id hare --build
 
   - Push the workspace in the current directory to the workspace `hare`,
-    create the build `v2`, and point the environment `prod` at it.
+    create the build `v2`, and point the instance `prod` at it.
 
       $ fico decision platform workspace push --workspace-id hare \\
-          --build-id v2 --update-environment prod
+          --build-id v2 --update-instance prod
 
   - Push the workspace in the current directory to the workspace `hare`,
-    create a build, and create the environment `staging`, which runs it.
+    create a build, and create the instance `staging`, which runs it.
 
       $ fico decision platform workspace push --workspace-id hare \\
-          --create-environment staging
+          --create-instance staging
 
   - Push the workspace in the current directory to the workspace `hare`,
     without creating a build.
@@ -484,21 +484,17 @@ pub(crate) struct Push {
     /// Only push: create no build.
     #[arg(
         long,
-        conflicts_with_all = ["build", "build_id", "create_environment", "update_environment"]
+        conflicts_with_all = ["build", "build_id", "create_instance", "update_instance"]
     )]
     no_build: bool,
-    /// Create this environment, which runs the new build. It must not exist
+    /// Create this instance, which runs the new build. It must not exist
     /// yet. Implies `--build`.
-    #[arg(
-        long,
-        value_name = "ENVIRONMENT_ID",
-        conflicts_with = "update_environment"
-    )]
-    create_environment: Option<String>,
-    /// Point this existing environment at the new build. Implies
+    #[arg(long, value_name = "INSTANCE_ID", conflicts_with = "update_instance")]
+    create_instance: Option<String>,
+    /// Point this existing instance at the new build. Implies
     /// `--build`.
-    #[arg(long, value_name = "ENVIRONMENT_ID")]
-    update_environment: Option<String>,
+    #[arg(long, value_name = "INSTANCE_ID")]
+    update_instance: Option<String>,
     #[command(flatten)]
     profile: Profile,
     #[command(flatten)]
@@ -510,12 +506,9 @@ impl Push {
     pub(crate) async fn run(self) -> Result<Value> {
         // An empty ID is not given.
         let given = |id: Option<String>| id.filter(|id| !id.is_empty());
-        let link = match (
-            given(self.create_environment),
-            given(self.update_environment),
-        ) {
-            (Some(environment), _) => Some(Link::Create(environment)),
-            (None, Some(environment)) => Some(Link::Update(environment)),
+        let link = match (given(self.create_instance), given(self.update_instance)) {
+            (Some(instance), _) => Some(Link::Create(instance)),
+            (None, Some(instance)) => Some(Link::Update(instance)),
             (None, None) => None,
         };
         let flow = PushFlow {
@@ -540,14 +533,14 @@ impl Push {
     }
 }
 
-/// The environment that push links its build to.
+/// The instance that push links its build to.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Link {
-    /// A new environment to create with the build
-    /// (`--create-environment`).
+    /// A new instance to create with the build
+    /// (`--create-instance`).
     Create(String),
-    /// An existing environment to point at the build
-    /// (`--update-environment`).
+    /// An existing instance to point at the build
+    /// (`--update-instance`).
     Update(String),
 }
 
@@ -583,7 +576,7 @@ impl Answers for Terminal {
 }
 
 /// Push's flow: the checks, the push with its progress, the build, then
-/// the environment, with their messages and questions. `decision init` runs
+/// the instance, with their messages and questions. `decision init` runs
 /// it too.
 pub(crate) struct PushFlow {
     /// The platform workspace to push to.
@@ -596,27 +589,27 @@ pub(crate) struct PushFlow {
     pub(crate) build_id: Option<String>,
     /// Only push: create no build.
     pub(crate) no_build: bool,
-    /// The environment to link the build to.
+    /// The instance to link the build to.
     pub(crate) link: Option<Link>,
     /// Print no messages, as `--quiet`.
     pub(crate) quiet: bool,
 }
 
-/// What push created: the build, and the environment it linked the build
+/// What push created: the build, and the instance it linked the build
 /// to, if any.
 #[derive(Debug, Serialize)]
 pub(crate) struct Pushed {
     /// The new build.
     pub(crate) build: Build,
-    /// The environment that runs the build, or `null`.
-    pub(crate) environment: Option<Environment>,
+    /// The instance that runs the build, or `null`.
+    pub(crate) instance: Option<Instance>,
 }
 
 impl PushFlow {
     /// Runs the flow on `platform`, and returns what it created, or `None`
     /// when it created no build. After the push, it asks `answers` what
     /// the options didn't say, when it can ask: whether to create the
-    /// build, and which environment to link it to.
+    /// build, and which instance to link it to.
     ///
     /// # Errors
     ///
@@ -650,20 +643,20 @@ impl PushFlow {
             )));
         }
         match &link {
-            Some(Link::Update(environment))
-                if !platform.environment_exists(&workspace, environment).await? =>
+            Some(Link::Update(instance))
+                if !platform.instance_exists(&workspace, instance).await? =>
             {
                 return Err(Error::Failed(format!(
-                    "Used option `--update-environment` but environment `{environment}` does \
-                     not exist. Use `--create-environment` instead."
+                    "Used option `--update-instance` but instance `{instance}` does \
+                     not exist. Use `--create-instance` instead."
                 )));
             }
-            Some(Link::Create(environment))
-                if platform.environment_exists(&workspace, environment).await? =>
+            Some(Link::Create(instance))
+                if platform.instance_exists(&workspace, instance).await? =>
             {
                 return Err(Error::Failed(format!(
-                    "Used option `--create-environment` but environment `{environment}` \
-                     already exists. Use `--update-environment` instead."
+                    "Used option `--create-instance` but instance `{instance}` \
+                     already exists. Use `--update-instance` instead."
                 )));
             }
             _ => {}
@@ -693,12 +686,12 @@ impl PushFlow {
         match &link {
             Some(Link::Create(_)) => message::info(
                 quiet,
-                "Used option `--create-environment`, which requires a build. A new build will \
+                "Used option `--create-instance`, which requires a build. A new build will \
                  be created.",
             ),
             Some(Link::Update(_)) => message::info(
                 quiet,
-                "Used option `--update-environment`, which requires a build. A new build will \
+                "Used option `--update-instance`, which requires a build. A new build will \
                  be created.",
             ),
             None => {}
@@ -735,7 +728,7 @@ impl PushFlow {
             &format!("New build `{build_id}` created for workspace `{workspace}`."),
         );
 
-        // The environment.
+        // The instance.
         let target = Target {
             platform: &platform,
             workspace: &workspace,
@@ -743,41 +736,41 @@ impl PushFlow {
             now: &now,
             quiet,
         };
-        let environment = match link {
-            Some(Link::Update(environment)) => {
+        let instance = match link {
+            Some(Link::Update(instance)) => {
                 message::info(
                     quiet,
-                    "Used option `--update-environment` to link the build to an existing \
-                     environment.",
+                    "Used option `--update-instance` to link the build to an existing \
+                     instance.",
                 );
-                Some(target.update(&environment).await?)
+                Some(target.update(&instance).await?)
             }
-            Some(Link::Create(environment)) => {
+            Some(Link::Create(instance)) => {
                 message::info(
                     quiet,
-                    "Used option `--create-environment` to link the build to a new environment.",
+                    "Used option `--create-instance` to link the build to a new instance.",
                 );
-                Some(target.create(&environment).await?)
+                Some(target.create(&instance).await?)
             }
             None if answers.can_ask() => target.ask(answers).await?,
             None => {
                 message::info(
                     quiet,
-                    "Non-interactive terminal detected. Skipping environment linking. Use \
-                     `--create-environment` or `--update-environment` to link one.",
+                    "Non-interactive terminal detected. Skipping instance linking. Use \
+                     `--create-instance` or `--update-instance` to link one.",
                 );
                 None
             }
         };
 
-        match &environment {
-            Some(environment) => message::message(
+        match &instance {
+            Some(instance) => message::message(
                 quiet,
                 "🚀",
                 &format!(
                     "Pushed workspace `{workspace}`, created build `{build_id}` and linked it to \
-                     environment `{}`.",
-                    environment.environment_id
+                     instance `{}`.",
+                    instance.instance_id
                 ),
             ),
             None => message::message(
@@ -786,24 +779,24 @@ impl PushFlow {
                 &format!("Pushed workspace `{workspace}` and created build `{build_id}`."),
             ),
         }
-        Ok(Some(Pushed { build, environment }))
+        Ok(Some(Pushed { build, instance }))
     }
 }
 
-/// The new build of push, which its environment step links.
+/// The new build of push, which its instance step links.
 struct Target<'a> {
     platform: &'a Platform,
     workspace: &'a str,
     build: &'a str,
-    /// The time of the push, for the new environment's description.
+    /// The time of the push, for the new instance's description.
     now: &'a str,
     quiet: bool,
 }
 
 impl Target<'_> {
-    /// Asks which environment to link the build to, then whether to update
-    /// it or create it, and returns the environment it linked, if any.
-    async fn ask(&self, answers: &mut impl Answers) -> Result<Option<Environment>> {
+    /// Asks which instance to link the build to, then whether to update
+    /// it or create it, and returns the instance it linked, if any.
+    async fn ask(&self, answers: &mut impl Answers) -> Result<Option<Instance>> {
         let Target {
             platform,
             workspace,
@@ -812,45 +805,35 @@ impl Target<'_> {
             ..
         } = *self;
         let question = format!(
-            "Link build `{build}` to an environment? If so, enter the environment ID. Leave it \
+            "Link build `{build}` to an instance? If so, enter the instance ID. Leave it \
              blank to skip"
         );
         let answer = answers.text(&question).await?;
-        let environment = answer.trim();
-        if environment.is_empty() {
-            message::info(
-                quiet,
-                "No environment ID provided. Skipping environment linking.",
-            );
+        let instance = answer.trim();
+        if instance.is_empty() {
+            message::info(quiet, "No instance ID provided. Skipping instance linking.");
             return Ok(None);
         }
-        if platform.environment_exists(workspace, environment).await? {
-            let question =
-                format!("Environment `{environment}` exists. Link it to build `{build}`?");
+        if platform.instance_exists(workspace, instance).await? {
+            let question = format!("Instance `{instance}` exists. Link it to build `{build}`?");
             if !answers.yes(&question).await? {
-                message::info(
-                    quiet,
-                    &format!("Will not update environment `{environment}`."),
-                );
+                message::info(quiet, &format!("Will not update instance `{instance}`."));
                 return Ok(None);
             }
-            return Ok(Some(self.update(environment).await?));
+            return Ok(Some(self.update(instance).await?));
         }
         let question =
-            format!("Environment `{environment}` does not exist. Create it using build `{build}`?");
+            format!("Instance `{instance}` does not exist. Create it using build `{build}`?");
         if !answers.yes(&question).await? {
-            message::info(
-                quiet,
-                &format!("Will not create environment `{environment}`."),
-            );
+            message::info(quiet, &format!("Will not create instance `{instance}`."));
             return Ok(None);
         }
-        Ok(Some(self.create(environment).await?))
+        Ok(Some(self.create(instance).await?))
     }
 
-    /// Points the existing `environment` at the build, changing only its
+    /// Points the existing `instance` at the build, changing only its
     /// build.
-    async fn update(&self, environment: &str) -> Result<Environment> {
+    async fn update(&self, instance: &str) -> Result<Instance> {
         let Target {
             workspace,
             build,
@@ -859,34 +842,31 @@ impl Target<'_> {
         } = *self;
         message::in_progress(
             quiet,
-            &format!("Updating environment `{environment}` to use build `{build}`..."),
+            &format!("Updating instance `{instance}` to use build `{build}`..."),
         );
-        let params = EnvironmentUpdateParams {
+        let params = InstanceUpdateParams {
             build_id: Some(build.to_owned()),
-            ..EnvironmentUpdateParams::default()
+            ..InstanceUpdateParams::default()
         };
         let updated = self
             .platform
-            .update_environment(workspace, environment, params)
+            .update_instance(workspace, instance, params)
             .await
             .map_err(|error| {
-                commands::not_found(
-                    error,
-                    &format!("Environment `{environment}` was not found."),
-                )
+                commands::not_found(error, &format!("Instance `{instance}` was not found."))
             })?;
         message::success(
             quiet,
             &format!(
-                "Environment `{environment}` updated to use build `{build}` for workspace \
+                "Instance `{instance}` updated to use build `{build}` for workspace \
                  `{workspace}`."
             ),
         );
         Ok(updated)
     }
 
-    /// Creates `environment`, which runs the build.
-    async fn create(&self, environment: &str) -> Result<Environment> {
+    /// Creates `instance`, which runs the build.
+    async fn create(&self, instance: &str) -> Result<Instance> {
         let Target {
             workspace,
             build,
@@ -896,25 +876,23 @@ impl Target<'_> {
         } = *self;
         message::in_progress(
             quiet,
-            &format!("Creating a new environment with ID `{environment}`..."),
+            &format!("Creating a new instance with ID `{instance}`..."),
         );
-        let params = EnvironmentCreateParams {
-            environment_id: Some(environment.to_owned()),
-            description: Some(format!(
-                "Environment created automatically from push at {now}"
-            )),
-            ..EnvironmentCreateParams::default()
+        let params = InstanceCreateParams {
+            instance_id: Some(instance.to_owned()),
+            description: Some(format!("Instance created automatically from push at {now}")),
+            ..InstanceCreateParams::default()
         };
         let created = self
             .platform
-            .create_environment(workspace, build, params)
+            .create_instance(workspace, build, params)
             .await?;
         message::success(
             quiet,
             &format!(
-                "New environment `{}` created using build `{build}` for workspace \
+                "New instance `{}` created using build `{build}` for workspace \
                  `{workspace}`.",
-                created.environment_id
+                created.instance_id
             ),
         );
         Ok(created)
@@ -1054,12 +1032,12 @@ Examples:
       $ fico decision platform workspace update --workspace-id hare \\
           --description \"Routes for hares and rabbits\"
 
-  - Make the runs of the workspace `hare` use the environment `burrow` by
-    default, and its experiments the environment `burrow-next`.
+  - Make the runs of the workspace `hare` use the instance `burrow` by default,
+    and its experiments the instance `burrow-next`.
 
       $ fico decision platform workspace update --workspace-id hare \\
-          --default-environment-id burrow \\
-          --default-experiment-environment burrow-next
+          --default-instance-id burrow \\
+          --default-experiment-instance burrow-next
 
   - Show a link to the docs on the console page of the workspace `hare`.
 
@@ -1107,8 +1085,8 @@ impl Update {
         let params = WorkspaceUpdateParams {
             name: self.name,
             description: self.description,
-            default_environment_id: self.defaults.default_environment_id,
-            default_experiment_environment: self.defaults.default_experiment_environment,
+            default_instance_id: self.defaults.default_instance_id,
+            default_experiment_instance: self.defaults.default_experiment_instance,
             settings: options::json("settings", self.settings.as_deref())?,
             locked: options::either(self.locked, self.no_locked),
         };
@@ -1214,7 +1192,7 @@ mod tests {
         })
     }
 
-    /// The environment `prod` of the workspace `hare`, which runs `build`.
+    /// The instance `prod` of the workspace `hare`, which runs `build`.
     fn prod(build: &str) -> Value {
         json!({
             "id": "prod",
@@ -1289,7 +1267,7 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn an_existing_environment_is_updated() {
+    async fn an_existing_instance_is_updated() {
         let mut answers = Scripted {
             yes: [true, true].into(),
             texts: [" prod "].into(),
@@ -1304,7 +1282,7 @@ mod tests {
         let (pushed, requests) = run(steps, &mut answers).await;
         assert_eq!(
             pushed,
-            Some(json!({ "build": v1(), "environment": prod("v1") }))
+            Some(json!({ "build": v1(), "instance": prod("v1") }))
         );
         assert_eq!(
             targets(&requests),
@@ -1319,15 +1297,15 @@ mod tests {
             answers.asked,
             [
                 "Create a new build of workspace `hare` now?",
-                "Link build `v1` to an environment? If so, enter the environment ID. Leave it \
+                "Link build `v1` to an instance? If so, enter the instance ID. Leave it \
                  blank to skip",
-                "Environment `prod` exists. Link it to build `v1`?",
+                "Instance `prod` exists. Link it to build `v1`?",
             ]
         );
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_missing_environment_is_created() {
+    async fn a_missing_instance_is_created() {
         let mut answers = Scripted {
             yes: [true, true].into(),
             texts: ["prod"].into(),
@@ -1341,7 +1319,7 @@ mod tests {
         let (pushed, requests) = run(steps, &mut answers).await;
         assert_eq!(
             pushed,
-            Some(json!({ "build": v1(), "environment": prod("v1") }))
+            Some(json!({ "build": v1(), "instance": prod("v1") }))
         );
         assert_eq!(
             targets(&requests),
@@ -1356,12 +1334,12 @@ mod tests {
         assert_eq!(sent["version_id"], "v1");
         assert_eq!(
             answers.asked[2],
-            "Environment `prod` does not exist. Create it using build `v1`?"
+            "Instance `prod` does not exist. Create it using build `v1`?"
         );
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_blank_or_declined_environment_links_none() {
+    async fn a_blank_or_declined_instance_links_none() {
         let cases = [
             // A blank answer.
             (
@@ -1370,7 +1348,7 @@ mod tests {
                 vec![MockResponse::json(200, v1())],
                 1,
             ),
-            // An existing environment, declined.
+            // An existing instance, declined.
             (
                 vec![true, false],
                 vec!["prod"],
@@ -1380,7 +1358,7 @@ mod tests {
                 ],
                 2,
             ),
-            // A missing environment, declined.
+            // A missing instance, declined.
             (
                 vec![true, false],
                 vec!["prod"],
@@ -1398,7 +1376,7 @@ mod tests {
                 ..Scripted::default()
             };
             let (pushed, requests) = run(steps, &mut answers).await;
-            assert_eq!(pushed, Some(json!({ "build": v1(), "environment": null })));
+            assert_eq!(pushed, Some(json!({ "build": v1(), "instance": null })));
             assert_eq!(requests.len(), request_count, "{:?}", targets(&requests));
         }
     }

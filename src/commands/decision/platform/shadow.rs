@@ -15,8 +15,8 @@ use crate::{Error, Result};
 
 /// Create and manage the shadow tests of a workspace.
 ///
-/// A shadow test runs candidate environments next to a baseline
-/// environment, on the same inputs as the baseline's runs, to compare their
+/// A shadow test runs candidate instances next to a baseline
+/// instance, on the same inputs as the baseline's runs, to compare their
 /// results without affecting the runs the baseline returns. It is created
 /// as a draft, then started, and it ends after a number of runs, at a time,
 /// or when it is stopped.
@@ -66,17 +66,17 @@ fn not_found(error: fico_sdk::Error, shadow_id: &str) -> Error {
 
 /// Create a shadow test, as a draft.
 ///
-/// The test compares each baseline environment of `--comparisons` with its
-/// candidate environments: once it is started, each run of a baseline
-/// environment also runs on its candidate environments, with the same
+/// The test compares each baseline instance of `--comparisons` with its
+/// candidate instances: once it is started, each run of a baseline
+/// instance also runs on its candidate instances, with the same
 /// input. It is created as a draft, which `fico decision platform shadow
 /// start` starts. It ends after `--termination-maximum-runs` runs of its
-/// baseline environments, at `--termination-time`, or when `fico decision
+/// baseline instances, at `--termination-time`, or when `fico decision
 /// platform shadow stop` stops it, whichever comes first.
 ///
 /// Each value of `--comparisons` is a JSON object, or an array of them,
 /// inline or `@FILE`, such as `{"baseline_instance_id": "prod",
-/// "candidate_instance_ids": ["staging"]}`. A baseline environment can be in
+/// "candidate_instance_ids": ["staging"]}`. A baseline instance can be in
 /// only one comparison. Without `--shadow-id`, the ID is generated, and the
 /// name defaults to the ID.
 #[derive(Args)]
@@ -124,12 +124,12 @@ pub(crate) struct Create {
     /// Description of the shadow test.
     #[arg(long, short = 'd', value_name = "DESCRIPTION")]
     description: Option<String>,
-    /// Environments to compare: a JSON object `{"baseline_instance_id": …,
+    /// Instances to compare: a JSON object `{"baseline_instance_id": …,
     /// "candidate_instance_ids": […]}`, or an array of them, inline or
     /// `@FILE`. Repeat it to add more.
     #[arg(long, value_name = "JSON", required = true)]
     comparisons: Vec<String>,
-    /// Most runs of the baseline environments before the test ends, from 1
+    /// Most runs of the baseline instances before the test ends, from 1
     /// to 300.
     #[arg(long, value_name = "N")]
     termination_maximum_runs: u32,

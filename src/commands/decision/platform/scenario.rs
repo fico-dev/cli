@@ -14,9 +14,9 @@ use crate::options::{self, Polling, Profile, Quiet, Workspace, Yes};
 
 /// Create and manage the scenario tests of a workspace.
 ///
-/// A scenario test runs a workspace's environments on inputs and option
+/// A scenario test runs a workspace's instances on inputs and option
 /// values, its scenarios, to compare their outcomes. Each scenario is an
-/// environment, an input and the option values to try; the test runs every
+/// instance, an input and the option values to try; the test runs every
 /// combination of them, and repeats each run as many times as it was asked
 /// to.
 #[derive(Subcommand)]
@@ -62,15 +62,15 @@ pub(crate) struct Address {
     long_about = "\
 Create a scenario test from a list of scenarios.
 
-A scenario is an environment, an input and options to try. The test runs each scenario's \
-environment on each of its inputs, once for every combination of its option values, and runs \
+A scenario is an instance, an input and options to try. The test runs each scenario's \
+instance on each of its inputs, once for every combination of its option values, and runs \
 each of those runs `--repetitions` more times. Use `--wait` to wait until the test finishes, \
 then print it with its runs.
 
 Give a scenario to `--scenarios` as a JSON object, or several as a JSON array, inline or from a \
 file with `@FILE`. Repeat the option to add more. A scenario has these fields:
 
-  - `instance_id`: ID of the environment to run. Required.
+  - `instance_id`: ID of the instance to run. Required.
   - `scenario_input`: the input, an object with `scenario_input_type` and
     `scenario_input_data`. Required. By type, the data is:
       - `input_set`: the ID of an input set.
@@ -82,7 +82,7 @@ file with `@FILE`. Repeat the option to add more. A scenario has these fields:
   - `configuration`: the options to try, each with its `name` and a list of
     `values`. Without it, each input runs once, with no options.
 
-This scenario runs the environment `production` on each input of the input set `storms`, once \
+This scenario runs the instance `production` on each input of the input set `storms`, once \
 with the option `solve.duration` at `5s` and once at `10s`:
 
   {
@@ -98,7 +98,7 @@ with the option `solve.duration` at `5s` and once at `10s`:
     after_long_help = "\
 Examples:
 
-  - Create a scenario test of the workspace `hare` that runs the environment
+  - Create a scenario test of the workspace `hare` that runs the instance
     `production` on the input set `storms`.
 
       $ fico decision platform scenario create --workspace-id hare \\
