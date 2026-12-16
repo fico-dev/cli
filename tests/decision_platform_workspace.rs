@@ -68,7 +68,7 @@ async fn create_sends_only_the_options_given() {
         "--name",
         "Hare",
         "--is-workflow",
-        "--default-environment-id",
+        "--default-instance-id",
         "burrow",
     ];
     // An exported workspace ID is not the new workspace's.
@@ -373,7 +373,7 @@ fn v1() -> Value {
     })
 }
 
-/// The environment `prod` of the workspace `hare`, which runs `build`, as
+/// The instance `prod` of the workspace `hare`, which runs `build`, as
 /// the platform returns it.
 #[cfg(unix)]
 fn prod(build: &str) -> Value {
@@ -424,7 +424,7 @@ impl Drop for App {
 
 /// Runs `fico decision platform workspace push` on `app` with
 /// `args`, against a platform that answers the checks with `checks`, the
-/// push's two requests, then the build and environment steps with `steps`,
+/// push's two requests, then the build and instance steps with `steps`,
 /// and a storage server for the upload. Returns the run, the platform's
 /// requests and the storage's.
 #[cfg(unix)]
@@ -488,7 +488,7 @@ async fn push_with_build_pushes_then_creates_a_build() {
     let steps = vec![MockResponse::json(200, v1())];
     let (run, requests, uploads) = push(&app, vec![], steps, &["--build"]).await;
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
-    assert_eq!(run.json(), json!({ "build": v1(), "environment": null }));
+    assert_eq!(run.json(), json!({ "build": v1(), "instance": null }));
     assert_eq!(
         targets(&requests),
         [
@@ -535,8 +535,8 @@ async fn push_with_build_pushes_then_creates_a_build() {
             "💥 Successfully pushed to workspace `hare`.",
             "⏳ Creating a new build...",
             "✅ New build `v1` created for workspace `hare`.",
-            "💡 Non-interactive terminal detected. Skipping environment linking. Use \
-             `--create-environment` or `--update-environment` to link one.",
+            "💡 Non-interactive terminal detected. Skipping instance linking. Use \
+             `--create-instance` or `--update-instance` to link one.",
             "🚀 Pushed workspace `hare` and created build `v1`.",
         ],
         "{stderr}"
@@ -551,7 +551,7 @@ async fn push_with_quiet_prints_no_progress() {
     let (run, _, _) = push(&app, vec![], steps, &["--build", "--quiet"]).await;
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
     assert_eq!(run.stderr(), "");
-    assert_eq!(run.json(), json!({ "build": v1(), "environment": null }));
+    assert_eq!(run.json(), json!({ "build": v1(), "instance": null }));
 }
 
 #[cfg(unix)]
@@ -594,7 +594,7 @@ async fn push_in_a_terminal_asks_to_create_a_build() {
     .with_workspaces(&["hare"]);
     let url = server.url().to_owned();
     let src = app.src().to_owned();
-    // Yes is preselected, so Enter creates the build; a blank environment
+    // Yes is preselected, so Enter creates the build; a blank instance
     // ID links none.
     let answers = [
         ("Create a new build of workspace `hare` now?", "\r"),
@@ -616,7 +616,7 @@ async fn push_in_a_terminal_asks_to_create_a_build() {
     .await
     .unwrap();
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
-    assert_eq!(run.json(), json!({ "build": v1(), "environment": null }));
+    assert_eq!(run.json(), json!({ "build": v1(), "instance": null }));
     assert_eq!(
         targets(&server.requests()),
         [
@@ -627,7 +627,7 @@ async fn push_in_a_terminal_asks_to_create_a_build() {
     );
     assert!(
         run.stderr()
-            .contains("No environment ID provided. Skipping environment linking."),
+            .contains("No instance ID provided. Skipping instance linking."),
         "{}",
         run.stderr()
     );
@@ -663,14 +663,9 @@ async fn push_options_that_conflict_are_usage_errors() {
     for args in [
         &["--no-build", "--build"][..],
         &["--no-build", "--build-id", "v1"][..],
-        &["--no-build", "--create-environment", "prod"][..],
-        &["--no-build", "--update-environment", "prod"][..],
-        &[
-            "--create-environment",
-            "prod",
-            "--update-environment",
-            "prod",
-        ][..],
+        &["--no-build", "--create-instance", "prod"][..],
+        &["--no-build", "--update-instance", "prod"][..],
+        &["--create-instance", "prod", "--update-instance", "prod"][..],
     ] {
         let mut argv = vec!["push", "--workspace-id", "hare"];
         argv.extend(args);
@@ -698,18 +693,18 @@ async fn push_checks_fail_before_the_upload() {
             "Used option `--build-id` but build `v1` already exists for workspace `hare`.",
         ),
         (
-            vec!["--create-environment", "prod"],
+            vec!["--create-instance", "prod"],
             found(),
             "GET /v1/applications/hare/instances/prod",
-            "Used option `--create-environment` but environment `prod` already exists. Use \
-             `--update-environment` instead.",
+            "Used option `--create-instance` but instance `prod` already exists. Use \
+             `--update-instance` instead.",
         ),
         (
-            vec!["--update-environment", "prod"],
+            vec!["--update-instance", "prod"],
             missing(),
             "GET /v1/applications/hare/instances/prod",
-            "Used option `--update-environment` but environment `prod` does not exist. Use \
-             `--create-environment` instead.",
+            "Used option `--update-instance` but instance `prod` does not exist. Use \
+             `--create-instance` instead.",
         ),
     ];
     for (args, answer, check, error) in cases {
@@ -725,7 +720,7 @@ async fn push_checks_fail_before_the_upload() {
 
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
-async fn push_updates_the_environment_with_only_the_build() {
+async fn push_updates_the_instance_with_only_the_build() {
     let app = App::new("echo built");
     let checks = vec![
         MockResponse::json(404, json!({ "error": "not found" })),
@@ -736,13 +731,10 @@ async fn push_updates_the_environment_with_only_the_build() {
         MockResponse::json(200, prod("v0")),
         MockResponse::json(200, prod("v1")),
     ];
-    let args = ["--build-id", "v1", "--update-environment", "prod"];
+    let args = ["--build-id", "v1", "--update-instance", "prod"];
     let (run, requests, _) = push(&app, checks, steps, &args).await;
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
-    assert_eq!(
-        run.json(),
-        json!({ "build": v1(), "environment": prod("v1") })
-    );
+    assert_eq!(run.json(), json!({ "build": v1(), "instance": prod("v1") }));
     assert_eq!(
         targets(&requests),
         [
@@ -756,19 +748,19 @@ async fn push_updates_the_environment_with_only_the_build() {
         ]
     );
     assert_eq!(body(&requests[4])["id"], "v1");
-    // The environment as it was, with only its build changed.
+    // The instance as it was, with only its build changed.
     assert_eq!(body(&requests[6]), prod("v1"));
     assert!(
         run.stderr().ends_with(
             "💡 Build `v1` does not exist. A new build will be created.\n\
-             💡 Used option `--update-environment`, which requires a build. A new build will be \
+             💡 Used option `--update-instance`, which requires a build. A new build will be \
              created.\n\
              ⏳ Creating a new build...\n\
              ✅ New build `v1` created for workspace `hare`.\n\
-             💡 Used option `--update-environment` to link the build to an existing environment.\n\
-             ⏳ Updating environment `prod` to use build `v1`...\n\
-             ✅ Environment `prod` updated to use build `v1` for workspace `hare`.\n\
-             🚀 Pushed workspace `hare`, created build `v1` and linked it to environment `prod`.\n"
+             💡 Used option `--update-instance` to link the build to an existing instance.\n\
+             ⏳ Updating instance `prod` to use build `v1`...\n\
+             ✅ Instance `prod` updated to use build `v1` for workspace `hare`.\n\
+             🚀 Pushed workspace `hare`, created build `v1` and linked it to instance `prod`.\n"
         ),
         "{}",
         run.stderr()
@@ -777,20 +769,17 @@ async fn push_updates_the_environment_with_only_the_build() {
 
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
-async fn push_creates_the_environment_with_the_build() {
+async fn push_creates_the_instance_with_the_build() {
     let app = App::new("echo built");
     let checks = vec![MockResponse::json(404, json!({ "error": "not found" }))];
     let steps = vec![
         MockResponse::json(200, v1()),
         MockResponse::json(200, prod("v1")),
     ];
-    let args = ["--create-environment", "prod"];
+    let args = ["--create-instance", "prod"];
     let (run, requests, _) = push(&app, checks, steps, &args).await;
     assert_eq!(run.code(), Some(0), "{}", run.stderr());
-    assert_eq!(
-        run.json(),
-        json!({ "build": v1(), "environment": prod("v1") })
-    );
+    assert_eq!(run.json(), json!({ "build": v1(), "instance": prod("v1") }));
     assert_eq!(
         targets(&requests),
         [
@@ -806,10 +795,7 @@ async fn push_creates_the_environment_with_the_build() {
     assert_eq!(sent["version_id"], "v1");
     let description = sent["description"].as_str().unwrap();
     assert!(
-        stamped(
-            description,
-            "Environment created automatically from push at "
-        ),
+        stamped(description, "Instance created automatically from push at "),
         "{description}"
     );
     // One time for both descriptions.
@@ -818,10 +804,10 @@ async fn push_creates_the_environment_with_the_build() {
     assert_eq!(description.rsplit(' ').next(), build_time);
     assert!(
         run.stderr().ends_with(
-            "💡 Used option `--create-environment` to link the build to a new environment.\n\
-             ⏳ Creating a new environment with ID `prod`...\n\
-             ✅ New environment `prod` created using build `v1` for workspace `hare`.\n\
-             🚀 Pushed workspace `hare`, created build `v1` and linked it to environment `prod`.\n"
+            "💡 Used option `--create-instance` to link the build to a new instance.\n\
+             ⏳ Creating a new instance with ID `prod`...\n\
+             ✅ New instance `prod` created using build `v1` for workspace `hare`.\n\
+             🚀 Pushed workspace `hare`, created build `v1` and linked it to instance `prod`.\n"
         ),
         "{}",
         run.stderr()

@@ -52,7 +52,7 @@ pub(crate) struct Address {
 /// Create an input set: a named group of inputs for experiments.
 ///
 /// The inputs come from one source: the runs in `--run-ids`, the managed
-/// inputs in `--inputs`, or the runs of the environment `--environment-id`
+/// inputs in `--inputs`, or the runs of the instance `--instance-id`
 /// between `--start-time` and `--end-time`. Without `--input-set-id`, the
 /// input set gets a generated ID, and without `--name`, its ID as its name.
 #[derive(Args)]
@@ -74,11 +74,11 @@ Examples:
           --input-set-id mondays --name Mondays \\
           --inputs '[{\"id\": \"monday-1\"}, {\"id\": \"monday-2\"}]'
 
-  - Create the input set `october` from the runs of the environment `production`
-    in October 2026.
+  - Create the input set `october` from the runs of the instance `production` in
+    October 2026.
 
       $ fico decision platform input-set create --workspace-id hare \\
-          --input-set-id october --environment-id production \\
+          --input-set-id october --instance-id production \\
           --start-time 2026-10-01T00:00:00Z --end-time 2026-11-01T00:00:00Z
 ",
 )]
@@ -103,17 +103,17 @@ pub(crate) struct Create {
     /// inline or `@FILE`. Repeat it to add more.
     #[arg(long, value_name = "JSON")]
     inputs: Vec<String>,
-    // The environment whose runs it takes: a source, so no env var.
-    /// ID of the environment whose runs between `--start-time` and
+    // The instance whose runs it takes: a source, so no env var.
+    /// ID of the instance whose runs between `--start-time` and
     /// `--end-time` make up the input set. `default` is the workspace's
-    /// default environment, or `latest` when the workspace has none.
-    #[arg(long, short = 'e', value_name = "ENVIRONMENT_ID")]
-    environment_id: Option<String>,
-    /// Start of the time range of the environment's runs, in RFC 3339, e.g.
+    /// default instance, or `latest` when the workspace has none.
+    #[arg(long, short = 'e', value_name = "INSTANCE_ID")]
+    instance_id: Option<String>,
+    /// Start of the time range of the instance's runs, in RFC 3339, e.g.
     /// `2026-10-01T00:00:00Z`. Defaults to a day before `--end-time`.
     #[arg(long, value_name = "TIME")]
     start_time: Option<String>,
-    /// End of the time range of the environment's runs, in RFC 3339.
+    /// End of the time range of the instance's runs, in RFC 3339.
     /// Defaults to now.
     #[arg(long, value_name = "TIME")]
     end_time: Option<String>,
@@ -137,7 +137,7 @@ impl Create {
             input_set_id: self.input_set_id,
             name: self.name,
             description: self.description,
-            instance_id: self.environment_id,
+            instance_id: self.instance_id,
             start_time: self.start_time,
             end_time: self.end_time,
             maximum_runs: self.maximum_runs,

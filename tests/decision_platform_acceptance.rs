@@ -37,9 +37,9 @@ fn create(metrics: &[&str], extra: &[&str]) -> Fico {
         "hare",
         "--acceptance-id",
         "next",
-        "--baseline-environment-id",
+        "--baseline-instance-id",
         "prod",
-        "--candidate-environment-id",
+        "--candidate-instance-id",
         "staging",
         "--input-set-id",
         "week",
@@ -131,7 +131,7 @@ async fn create_prints_the_new_test() {
             "POST /v1/applications/hare/experiments/acceptance",
         ]
     );
-    // Both environments run both inputs.
+    // Both instances run both inputs.
     assert_eq!(body(&requests[1])["runs"].as_array().unwrap().len(), 4);
     let sent = body(&requests[2]);
     assert_eq!(sent["control"], json!({ "instance_id": "prod" }));
@@ -254,9 +254,9 @@ async fn create_reads_no_env_var_for_its_ids() {
         "create",
         "--workspace-id",
         "hare",
-        "--baseline-environment-id",
+        "--baseline-instance-id",
         "prod",
-        "--candidate-environment-id",
+        "--candidate-instance-id",
         "staging",
         "--metrics",
         &inline,
@@ -273,9 +273,9 @@ async fn create_reads_no_env_var_for_its_ids() {
         "create",
         "--workspace-id",
         "hare",
-        "--baseline-environment-id",
+        "--baseline-instance-id",
         "prod",
-        "--candidate-environment-id",
+        "--candidate-instance-id",
         "staging",
         "--input-set-id",
         "week",

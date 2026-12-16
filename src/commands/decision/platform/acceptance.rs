@@ -15,8 +15,8 @@ use crate::options::{self, Polling, Profile, Quiet, Workspace, Yes};
 
 /// Create and manage the acceptance tests of a workspace.
 ///
-/// An acceptance test checks a candidate environment against a baseline,
-/// such as a new build against the one in use. Both environments run every
+/// An acceptance test checks a candidate instance against a baseline,
+/// such as a new build against the one in use. Both instances run every
 /// input of an input set, and the test compares the metrics of their runs:
 /// the candidate passes when every metric is within its tolerance of the
 /// baseline's.
@@ -57,9 +57,9 @@ pub(crate) struct Address {
     acceptance_id: String,
 }
 
-/// Create an acceptance test that compares a candidate environment with a baseline
+/// Create an acceptance test that compares a candidate instance with a baseline
 ///
-/// Both environments run every input of the input set, then the test
+/// Both instances run every input of the input set, then the test
 /// compares the metrics of their runs. It runs in the background: the
 /// command prints the new test, or with `--wait`, waits until it finishes
 /// and prints its results, and `--timeout` waits at most so long. Without
@@ -81,7 +81,7 @@ pub(crate) struct Address {
 ///
 /// - `field`: the key of the metric in the runs' metrics.
 /// - `metric_type`: `direct-comparison`, the only type.
-/// - `statistic`: what sums up the metric's values over each environment's
+/// - `statistic`: what sums up the metric's values over each instance's
 ///   runs: `min`, `max`, `mean`, `std`, `shifted_geometric_mean`, or a
 ///   percentile: `p01`, `p05`, `p10`, `p25`, `p50`, `p75`, `p90`, `p95` or
 ///   `p99`.
@@ -102,12 +102,12 @@ pub(crate) struct Address {
 Examples:
 
   - Create the acceptance test `next` of the workspace `hare`, which compares
-    the environment `staging` with `prod` on the inputs of the input set `week`,
+    the instance `staging` with `prod` on the inputs of the input set `week`,
     with one metric.
 
       $ fico decision platform acceptance create --workspace-id hare \\
-          --acceptance-id next --baseline-environment-id prod \\
-          --candidate-environment-id staging --input-set-id week \\
+          --acceptance-id next --baseline-instance-id prod \\
+          --candidate-instance-id staging --input-set-id week \\
           --metrics '{\"field\": \"result.value\", \"metric_type\":
             \"direct-comparison\", \"params\": {\"operator\": \"le\", \"tolerance\":
             {\"type\": \"relative\", \"value\": 5}}, \"statistic\": \"mean\"}'
@@ -115,16 +115,16 @@ Examples:
   - Create it with the metrics in `metrics.json`, an array of metrics.
 
       $ fico decision platform acceptance create --workspace-id hare \\
-          --acceptance-id next --baseline-environment-id prod \\
-          --candidate-environment-id staging --input-set-id week \\
+          --acceptance-id next --baseline-instance-id prod \\
+          --candidate-instance-id staging --input-set-id week \\
           --metrics @metrics.json
 
   - Create it, then wait at most 10 minutes for it to finish, and print its
     results.
 
       $ fico decision platform acceptance create --workspace-id hare \\
-          --acceptance-id next --baseline-environment-id prod \\
-          --candidate-environment-id staging --input-set-id week \\
+          --acceptance-id next --baseline-instance-id prod \\
+          --candidate-instance-id staging --input-set-id week \\
           --metrics @metrics.json --wait --timeout 600
 ",
 )]
@@ -141,14 +141,14 @@ pub(crate) struct Create {
     /// Description of the acceptance test.
     #[arg(long, short = 'd', value_name = "DESCRIPTION")]
     description: Option<String>,
-    /// ID of the baseline environment, which the candidate is compared with.
-    #[arg(long, value_name = "ENVIRONMENT_ID")]
-    baseline_environment_id: String,
-    /// ID of the candidate environment, the one to test.
-    #[arg(long, value_name = "ENVIRONMENT_ID")]
-    candidate_environment_id: String,
+    /// ID of the baseline instance, which the candidate is compared with.
+    #[arg(long, value_name = "INSTANCE_ID")]
+    baseline_instance_id: String,
+    /// ID of the candidate instance, the one to test.
+    #[arg(long, value_name = "INSTANCE_ID")]
+    candidate_instance_id: String,
     // The inputs it runs on: a source, so no env var.
-    /// ID of the input set whose inputs both environments run.
+    /// ID of the input set whose inputs both instances run.
     #[arg(long, value_name = "INPUT_SET_ID")]
     input_set_id: String,
     /// Metrics to check: a JSON object or array, inline or as `@FILE`.
@@ -171,8 +171,8 @@ impl Create {
             acceptance_id: self.acceptance_id,
             name: self.name,
             description: self.description,
-            baseline_instance_id: self.baseline_environment_id,
-            candidate_instance_id: self.candidate_environment_id,
+            baseline_instance_id: self.baseline_instance_id,
+            candidate_instance_id: self.candidate_instance_id,
             input_set_id: self.input_set_id,
             metrics: options::json_list("metrics", &self.metrics)?,
         };
@@ -204,7 +204,7 @@ impl Create {
 
 /// Delete an acceptance test, with its runs.
 ///
-/// Deletes the acceptance test, then the runs of both environments, unless
+/// Deletes the acceptance test, then the runs of both instances, unless
 /// another acceptance test uses them too. The platform deletes the runs in
 /// the background: use `--wait` to wait until they are gone, and
 /// `--timeout` to wait at most so long.
@@ -304,8 +304,8 @@ impl Delete {
 /// Get an acceptance test, including its results.
 ///
 /// Prints the acceptance test with its status, the runs of both
-/// environments, and once it has completed, its results: for each metric,
-/// the statistics of both environments and whether the candidate passed.
+/// instances, and once it has completed, its results: for each metric,
+/// the statistics of both instances and whether the candidate passed.
 /// Use `--wait` to wait until it finishes, and `--timeout` to wait at most
 /// so long.
 #[derive(Args)]
@@ -414,7 +414,7 @@ impl List {
 /// Update the name or description of an acceptance test.
 ///
 /// Changes only what is given, and at least one of them is needed. The
-/// environments, input set and metrics of a test can't change: create
+/// instances, input set and metrics of a test can't change: create
 /// another test instead.
 #[derive(Args)]
 #[command(

@@ -155,8 +155,8 @@ struct Tutorial {
     platform_workspace: Option<Value>,
     /// The build of step 11.
     build: Option<Value>,
-    /// The environment of step 11.
-    environment: Option<Value>,
+    /// The instance of step 11.
+    instance: Option<Value>,
     /// The platform run of step 12.
     platform_run: Option<Value>,
     /// The commands that do what the steps did, in order.
@@ -619,12 +619,12 @@ async fn steps(tutorial: &mut Tutorial) -> Result<bool> {
     let Some((platform, workspace_id)) = sync_step(tutorial, &local, &workspace).await? else {
         return Ok(false);
     };
-    let Some(environment) = push_step(tutorial, &platform, &workspace_id).await? else {
+    let Some(instance) = push_step(tutorial, &platform, &workspace_id).await? else {
         return Ok(false);
     };
-    let environment = environment.as_deref();
+    let instance = instance.as_deref();
     let Some(run_id) =
-        platform_run_step(tutorial, &platform, &workspace_id, environment, &input).await?
+        platform_run_step(tutorial, &platform, &workspace_id, instance, &input).await?
     else {
         return Ok(false);
     };
@@ -930,8 +930,8 @@ async fn sync_step(
 }
 
 /// Step 11: pushes the workspace to the platform workspace `workspace_id`,
-/// with push's questions about the build and the environment. Returns the
-/// ID of the environment that push linked, if any, or `None` when the user
+/// with push's questions about the build and the instance. Returns the
+/// ID of the instance that push linked, if any, or `None` when the user
 /// declined the step.
 async fn push_step(
     tutorial: &mut Tutorial,
@@ -966,28 +966,28 @@ async fn push_step(
         link: None,
         quiet: false,
     };
-    let mut environment_id = None;
+    let mut instance_id = None;
     if let Some(pushed) = flow.run(platform.clone(), &mut Terminal).await? {
-        environment_id = pushed
-            .environment
+        instance_id = pushed
+            .instance
             .as_ref()
-            .map(|environment| environment.instance_id.clone());
+            .map(|instance| instance.instance_id.clone());
         tutorial.build = Some(commands::json(pushed.build)?);
-        tutorial.environment = pushed.environment.map(commands::json).transpose()?;
+        tutorial.instance = pushed.instance.map(commands::json).transpose()?;
     }
     tutorial.record("Push the workspace to the platform", command);
-    Ok(Some(environment_id))
+    Ok(Some(instance_id))
 }
 
 /// Step 12: starts a run of the platform workspace `workspace_id` on the
-/// input the user picks, `input` by default, in `environment` if push
+/// input the user picks, `input` by default, in `instance` if push
 /// linked one. Returns the run's ID, or `None` when the user declined the
 /// step.
 async fn platform_run_step(
     tutorial: &mut Tutorial,
     platform: &Platform,
     workspace_id: &str,
-    environment: Option<&str>,
+    instance: Option<&str>,
     input: &Path,
 ) -> Result<Option<String>> {
     let workspace = word(workspace_id);
@@ -1007,8 +1007,8 @@ async fn platform_run_step(
         "fico decision platform run create --workspace-id {workspace} --input {}",
         quote(&path)
     );
-    if let Some(environment) = environment {
-        command.push_str(&format!(" --environment-id {}", word(environment)));
+    if let Some(instance) = instance {
+        command.push_str(&format!(" --instance-id {}", word(instance)));
     }
     message::in_progress(
         false,
@@ -1018,7 +1018,7 @@ async fn platform_run_step(
     let params = PlatformRunParams {
         input_file: input.input_file,
         input_dir: input.input_dir,
-        instance_id: environment.map(str::to_owned),
+        instance_id: instance.map(str::to_owned),
         ..PlatformRunParams::default()
     };
     let created = platform_run::create(platform, workspace_id, params, false).await?;

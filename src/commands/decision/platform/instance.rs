@@ -1,4 +1,4 @@
-//! `fico decision platform environment`: the environments of a workspace.
+//! `fico decision platform instance`: the instances of a workspace.
 
 use clap::{Args, Subcommand};
 use fico_sdk::decision::platform::{InstanceCreateParams, InstanceUpdateParams};
@@ -11,13 +11,13 @@ use crate::message;
 use crate::options::{self, Profile, Queuing, Quiet, Workspace, Yes};
 use crate::{Error, Result};
 
-/// Create and manage the environments of a workspace.
+/// Create and manage the instances of a workspace.
 ///
-/// An environment runs a build, with an optional configuration: its options
+/// An instance runs a build, with an optional configuration: its options
 /// (parameters), execution class, secrets and queuing. Runs are made in an
-/// environment: a new run picks one, and executes the code of its build.
+/// instance: a new run picks one, and executes the code of its build.
 #[derive(Subcommand)]
-pub(crate) enum Environment {
+pub(crate) enum Instance {
     Create(Create),
     Delete(Delete),
     Exists(Exists),
@@ -26,36 +26,36 @@ pub(crate) enum Environment {
     Update(Update),
 }
 
-impl Environment {
-    /// Runs the `fico decision platform environment` command.
+impl Instance {
+    /// Runs the `fico decision platform instance` command.
     pub(crate) async fn run(self) -> Result<Value> {
         match self {
-            Environment::Create(command) => command.run().await,
-            Environment::Delete(command) => command.run().await,
-            Environment::Exists(command) => command.run().await,
-            Environment::Get(command) => command.run().await,
-            Environment::List(command) => command.run().await,
-            Environment::Update(command) => command.run().await,
+            Instance::Create(command) => command.run().await,
+            Instance::Delete(command) => command.run().await,
+            Instance::Exists(command) => command.run().await,
+            Instance::Get(command) => command.run().await,
+            Instance::List(command) => command.run().await,
+            Instance::Update(command) => command.run().await,
         }
     }
 }
 
-/// `--workspace-id` and `--environment-id`, which address an environment.
+/// `--workspace-id` and `--instance-id`, which address an instance.
 #[derive(Debug, Args)]
 pub(crate) struct Address {
     #[command(flatten)]
     workspace: Workspace,
-    /// ID of the environment.
+    /// ID of the instance.
     #[arg(
         long,
         short = 'e',
-        env = "FICO_ENVIRONMENT_ID",
-        value_name = "ENVIRONMENT_ID"
+        env = "FICO_INSTANCE_ID",
+        value_name = "INSTANCE_ID"
     )]
-    environment_id: String,
+    instance_id: String,
 }
 
-/// The options of an environment's configuration.
+/// The options of an instance's configuration.
 #[derive(Debug, Args)]
 pub(crate) struct Configuration {
     /// Content format of the runs' input.
@@ -100,75 +100,74 @@ impl Configuration {
     }
 }
 
-/// Create an environment that runs a build.
+/// Create an instance that runs a build.
 ///
-/// The environment runs the build that `--build-id` names, with the
+/// The instance runs the build that `--build-id` names, with the
 /// configuration that its runs get: options (parameters), execution class,
 /// content format, secrets and queuing. What the options leave out takes the
-/// platform's defaults. Without `--environment-id`, the ID is generated, and
+/// platform's defaults. Without `--instance-id`, the ID is generated, and
 /// the name defaults to the ID.
 ///
-/// With `--exist-ok`, an environment that already has the ID
-/// `--environment-id` is returned as it is, and its configuration doesn't
-/// change, so a script can make sure that an environment exists.
+/// With `--exist-ok`, an instance that already has the ID
+/// `--instance-id` is returned as it is, and its configuration doesn't
+/// change, so a script can make sure that an instance exists.
 #[derive(Args)]
 #[command(
     args = options::general(),
     after_long_help = "\
 Examples:
 
-  - Create the environment `prod` of the workspace `hare`, running the build
-    `v1`.
+  - Create the instance `prod` of the workspace `hare`, running the build `v1`.
 
-      $ fico decision platform environment create --workspace-id hare \\
-          --build-id v1 --environment-id prod
+      $ fico decision platform instance create --workspace-id hare \\
+          --build-id v1 --instance-id prod
 
-  - Create the environment `prod` with a name and a description.
+  - Create the instance `prod` with a name and a description.
 
-      $ fico decision platform environment create --workspace-id hare \\
-          --build-id v1 --environment-id prod --name \"Production\" \\
+      $ fico decision platform instance create --workspace-id hare \\
+          --build-id v1 --instance-id prod --name \"Production\" \\
           --description \"Plans the daily routes\"
 
-  - Create the environment `prod`, whose runs use the option
-    `solve.duration=10s`, run on the execution class `6c9500mb870s`, and have
-    the highest priority in the queue.
+  - Create the instance `prod`, whose runs use the option `solve.duration=10s`,
+    run on the execution class `6c9500mb870s`, and have the highest priority in
+    the queue.
 
-      $ fico decision platform environment create --workspace-id hare \\
-          --build-id v1 --environment-id prod --options solve.duration=10s \\
+      $ fico decision platform instance create --workspace-id hare \\
+          --build-id v1 --instance-id prod --options solve.duration=10s \\
           --execution-class 6c9500mb870s --priority 1
 
-  - Create the environment `prod`, whose runs run on the integration
+  - Create the instance `prod`, whose runs run on the integration
     `databricks-prod`.
 
-      $ fico decision platform environment create --workspace-id hare \\
-          --build-id v1 --environment-id prod --integration-id databricks-prod
+      $ fico decision platform instance create --workspace-id hare \\
+          --build-id v1 --instance-id prod --integration-id databricks-prod
 
-  - Create the environment `prod`, or get it if it already exists.
+  - Create the instance `prod`, or get it if it already exists.
 
-      $ fico decision platform environment create --workspace-id hare \\
-          --build-id v1 --environment-id prod --exist-ok
+      $ fico decision platform instance create --workspace-id hare \\
+          --build-id v1 --instance-id prod --exist-ok
 ",
 )]
 pub(crate) struct Create {
     #[command(flatten)]
     workspace: Workspace,
-    // The build the environment runs: a field, so no env var.
-    /// ID of the build that the environment runs.
+    // The build the instance runs: a field, so no env var.
+    /// ID of the build that the instance runs.
     #[arg(long, short = 'b', value_name = "BUILD_ID")]
     build_id: String,
     // The ID that the command creates, so it reads no env var.
-    /// ID of the environment. Generated when not set. Can't be `default`,
-    /// which names the workspace's default environment.
-    #[arg(long, short = 'e', value_name = "ENVIRONMENT_ID")]
-    environment_id: Option<String>,
-    /// Name of the environment. Defaults to its ID.
+    /// ID of the instance. Generated when not set. Can't be `default`,
+    /// which names the workspace's default instance.
+    #[arg(long, short = 'e', value_name = "INSTANCE_ID")]
+    instance_id: Option<String>,
+    /// Name of the instance. Defaults to its ID.
     #[arg(long, short = 'n', value_name = "NAME")]
     name: Option<String>,
-    /// Description of the environment.
+    /// Description of the instance.
     #[arg(long, short = 'd', value_name = "DESCRIPTION")]
     description: Option<String>,
-    /// Return the environment if it already exists, instead of failing.
-    /// Needs `--environment-id`.
+    /// Return the instance if it already exists, instead of failing.
+    /// Needs `--instance-id`.
     #[arg(long)]
     exist_ok: bool,
     #[command(flatten)]
@@ -180,66 +179,66 @@ pub(crate) struct Create {
 }
 
 impl Create {
-    /// Runs `fico decision platform environment create`.
+    /// Runs `fico decision platform instance create`.
     pub(crate) async fn run(self) -> Result<Value> {
         let params = InstanceCreateParams {
-            instance_id: self.environment_id,
+            instance_id: self.instance_id,
             name: self.name,
             description: self.description,
             configuration: self.configuration.options()?,
             exist_ok: self.exist_ok,
         };
-        let environment = params.instance_id.clone();
-        message::in_progress(self.quiet.quiet, "Creating environment...");
+        let instance = params.instance_id.clone();
+        message::in_progress(self.quiet.quiet, "Creating instance...");
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &self.workspace.workspace_id, self.quiet.quiet)
             .await?;
         let result = platform
             .create_instance(&self.workspace.workspace_id, &self.build_id, params)
             .await
-            .map_err(|error| match &environment {
-                Some(environment) => commands::already_exists(
+            .map_err(|error| match &instance {
+                Some(instance) => commands::already_exists(
                     error,
-                    &format!("Environment `{environment}` already exists."),
+                    &format!("Instance `{instance}` already exists."),
                 ),
                 None => error.into(),
             })?;
         match self.exist_ok {
             true => message::success(
                 self.quiet.quiet,
-                &format!("Environment `{}` is ready.", result.instance_id),
+                &format!("Instance `{}` is ready.", result.instance_id),
             ),
             false => message::success(
                 self.quiet.quiet,
-                &format!("Created environment `{}`.", result.instance_id),
+                &format!("Created instance `{}`.", result.instance_id),
             ),
         };
         commands::json(result)
     }
 }
 
-/// Delete an environment.
+/// Delete an instance.
 ///
 /// This cannot be undone, so the command asks for a confirmation first,
 /// which `--yes` skips. Without a terminal to ask in, it needs `--yes`. The
-/// platform refuses to delete a locked environment: unlock it first, with
-/// `fico decision platform environment update --no-locked`.
+/// platform refuses to delete a locked instance: unlock it first, with
+/// `fico decision platform instance update --no-locked`.
 #[derive(Args)]
 #[command(
     args = options::general(),
     after_long_help = "\
 Examples:
 
-  - Delete the environment `prod` of the workspace `hare`, after a confirmation.
+  - Delete the instance `prod` of the workspace `hare`, after a confirmation.
 
-      $ fico decision platform environment delete --workspace-id hare \\
-          --environment-id prod
+      $ fico decision platform instance delete --workspace-id hare \\
+          --instance-id prod
 
-  - Delete the environment `prod` of the workspace `hare` without asking for
+  - Delete the instance `prod` of the workspace `hare` without asking for
     confirmation.
 
-      $ fico decision platform environment delete --workspace-id hare \\
-          --environment-id prod --yes
+      $ fico decision platform instance delete --workspace-id hare \\
+          --instance-id prod --yes
 ",
 )]
 pub(crate) struct Delete {
@@ -254,45 +253,40 @@ pub(crate) struct Delete {
 }
 
 impl Delete {
-    /// Runs `fico decision platform environment delete`.
+    /// Runs `fico decision platform instance delete`.
     pub(crate) async fn run(self) -> Result<Value> {
         let Address {
             workspace,
-            environment_id,
+            instance_id,
         } = self.address;
         let workspace = workspace.workspace_id;
         let question = format!(
-            "Delete environment `{environment_id}` of workspace `{workspace}`? This cannot be undone."
+            "Delete instance `{instance_id}` of workspace `{workspace}`? This cannot be undone."
         );
         if !message::confirmation(&question, self.yes.yes).await? {
             message::info(
                 self.quiet.quiet,
-                &format!(
-                    "Did not delete environment `{environment_id}` of workspace `{workspace}`."
-                ),
+                &format!("Did not delete instance `{instance_id}` of workspace `{workspace}`."),
             );
             return Ok(commands::declined());
         }
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &workspace, self.quiet.quiet).await?;
         platform
-            .delete_instance(&workspace, &environment_id)
+            .delete_instance(&workspace, &instance_id)
             .await
             .map_err(|error| {
-                commands::not_found(
-                    error,
-                    &format!("Environment `{environment_id}` was not found."),
-                )
+                commands::not_found(error, &format!("Instance `{instance_id}` was not found."))
             })?;
         message::success(
             self.quiet.quiet,
-            &format!("Deleted environment `{environment_id}`."),
+            &format!("Deleted instance `{instance_id}`."),
         );
         Ok(commands::done())
     }
 }
 
-/// Check whether an environment exists.
+/// Check whether an instance exists.
 ///
 /// Prints `{"exists": true}` and exits 0 when it does, and prints
 /// `{"exists": false}` and exits 1 when it doesn't, so a script can test
@@ -303,10 +297,10 @@ impl Delete {
     after_long_help = "\
 Examples:
 
-  - Check whether the environment `prod` of the workspace `hare` exists.
+  - Check whether the instance `prod` of the workspace `hare` exists.
 
-      $ fico decision platform environment exists --workspace-id hare \\
-          --environment-id prod
+      $ fico decision platform instance exists --workspace-id hare \\
+          --instance-id prod
 ",
 )]
 pub(crate) struct Exists {
@@ -319,21 +313,21 @@ pub(crate) struct Exists {
 }
 
 impl Exists {
-    /// Runs `fico decision platform environment exists`.
+    /// Runs `fico decision platform instance exists`.
     pub(crate) async fn run(self) -> Result<Value> {
         let Address {
             workspace,
-            environment_id,
+            instance_id,
         } = self.address;
         message::in_progress(
             self.quiet.quiet,
-            &format!("Checking whether environment `{environment_id}` exists..."),
+            &format!("Checking whether instance `{instance_id}` exists..."),
         );
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &workspace.workspace_id, self.quiet.quiet)
             .await?;
         let exists = platform
-            .instance_exists(&workspace.workspace_id, &environment_id)
+            .instance_exists(&workspace.workspace_id, &instance_id)
             .await?;
         // Exit 1 when it doesn't.
         match exists {
@@ -343,9 +337,9 @@ impl Exists {
     }
 }
 
-/// Get an environment.
+/// Get an instance.
 ///
-/// Prints the environment: its build, its configuration, whether it is
+/// Prints the instance: its build, its configuration, whether it is
 /// locked, and when it was created and last updated.
 #[derive(Args)]
 #[command(
@@ -353,15 +347,15 @@ impl Exists {
     after_long_help = "\
 Examples:
 
-  - Get the environment `prod` of the workspace `hare`.
+  - Get the instance `prod` of the workspace `hare`.
 
-      $ fico decision platform environment get --workspace-id hare \\
-          --environment-id prod
+      $ fico decision platform instance get --workspace-id hare \\
+          --instance-id prod
 
-  - Get the environment `prod` and save it to `environment.json`.
+  - Get the instance `prod` and save it to `instance.json`.
 
-      $ fico decision platform environment get --workspace-id hare \\
-          --environment-id prod --output environment.json
+      $ fico decision platform instance get --workspace-id hare \\
+          --instance-id prod --output instance.json
 ",
 )]
 pub(crate) struct Get {
@@ -374,44 +368,41 @@ pub(crate) struct Get {
 }
 
 impl Get {
-    /// Runs `fico decision platform environment get`.
+    /// Runs `fico decision platform instance get`.
     pub(crate) async fn run(self) -> Result<Value> {
         let Address {
             workspace,
-            environment_id,
+            instance_id,
         } = self.address;
         message::in_progress(
             self.quiet.quiet,
-            &format!("Getting environment `{environment_id}`..."),
+            &format!("Getting instance `{instance_id}`..."),
         );
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &workspace.workspace_id, self.quiet.quiet)
             .await?;
         let result = platform
-            .get_instance(&workspace.workspace_id, &environment_id)
+            .get_instance(&workspace.workspace_id, &instance_id)
             .await
             .map_err(|error| {
-                commands::not_found(
-                    error,
-                    &format!("Environment `{environment_id}` was not found."),
-                )
+                commands::not_found(error, &format!("Instance `{instance_id}` was not found."))
             })?;
         commands::json(result)
     }
 }
 
-/// List the environments of a workspace.
+/// List the instances of a workspace.
 ///
-/// Prints every environment of the workspace, as a JSON array.
+/// Prints every instance of the workspace, as a JSON array.
 #[derive(Args)]
 #[command(
     args = options::general(),
     after_long_help = "\
 Examples:
 
-  - List the environments of the workspace `hare`.
+  - List the instances of the workspace `hare`.
 
-      $ fico decision platform environment list --workspace-id hare
+      $ fico decision platform instance list --workspace-id hare
 ",
 )]
 pub(crate) struct List {
@@ -424,10 +415,10 @@ pub(crate) struct List {
 }
 
 impl List {
-    /// Runs `fico decision platform environment list`.
+    /// Runs `fico decision platform instance list`.
     pub(crate) async fn run(self) -> Result<Value> {
         let workspace = self.workspace.workspace_id;
-        message::in_progress(self.quiet.quiet, "Listing environments...");
+        message::in_progress(self.quiet.quiet, "Listing instances...");
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &workspace, self.quiet.quiet).await?;
         let result = platform.list_instances(&workspace).await.map_err(|error| {
@@ -437,7 +428,7 @@ impl List {
     }
 }
 
-/// Update an environment.
+/// Update an instance.
 ///
 /// Only what the options set changes; every other field keeps its value,
 /// inside the configuration too: `--priority` alone keeps the queuing on or
@@ -445,7 +436,7 @@ impl List {
 /// replaces all the options with the ones given. The update needs at least
 /// one option that changes something.
 ///
-/// The platform refuses to update a locked environment. `--no-locked`
+/// The platform refuses to update a locked instance. `--no-locked`
 /// unlocks it before the other changes, and `--locked` locks it after them.
 #[derive(Args)]
 #[command(
@@ -453,57 +444,57 @@ impl List {
     after_long_help = "\
 Examples:
 
-  - Make the environment `prod` of the workspace `hare` run the build `v2`.
+  - Make the instance `prod` of the workspace `hare` run the build `v2`.
 
-      $ fico decision platform environment update --workspace-id hare \\
-          --environment-id prod --build-id v2
+      $ fico decision platform instance update --workspace-id hare \\
+          --instance-id prod --build-id v2
 
-  - Replace the options of the environment `prod` with `solve.duration=30s`, and
+  - Replace the options of the instance `prod` with `solve.duration=30s`, and
     give its runs the highest priority in the queue.
 
-      $ fico decision platform environment update --workspace-id hare \\
-          --environment-id prod --options solve.duration=30s --priority 1
+      $ fico decision platform instance update --workspace-id hare \\
+          --instance-id prod --options solve.duration=30s --priority 1
 
-  - Replace the options of the environment `prod` with two options, separated by
-    a comma.
+  - Replace the options of the instance `prod` with two options, separated by a
+    comma.
 
-      $ fico decision platform environment update --workspace-id hare \\
-          --environment-id prod --options solve.duration=30s,solve.iterations=50
+      $ fico decision platform instance update --workspace-id hare \\
+          --instance-id prod --options solve.duration=30s,solve.iterations=50
 
-  - Make the runs of the environment `prod` run on the integration
+  - Make the runs of the instance `prod` run on the integration
     `databricks-prod`.
 
-      $ fico decision platform environment update --workspace-id hare \\
-          --environment-id prod --integration-id databricks-prod
+      $ fico decision platform instance update --workspace-id hare \\
+          --instance-id prod --integration-id databricks-prod
 
-  - Lock the environment `prod`, so that it can't be updated or deleted.
+  - Lock the instance `prod`, so that it can't be updated or deleted.
 
-      $ fico decision platform environment update --workspace-id hare \\
-          --environment-id prod --locked
+      $ fico decision platform instance update --workspace-id hare \\
+          --instance-id prod --locked
 
-  - Unlock the environment `prod`, and make it run the build `v3`.
+  - Unlock the instance `prod`, and make it run the build `v3`.
 
-      $ fico decision platform environment update --workspace-id hare \\
-          --environment-id prod --no-locked --build-id v3
+      $ fico decision platform instance update --workspace-id hare \\
+          --instance-id prod --no-locked --build-id v3
 ",
 )]
 pub(crate) struct Update {
     #[command(flatten)]
     address: Address,
-    /// New name of the environment.
+    /// New name of the instance.
     #[arg(long, short = 'n', value_name = "NAME")]
     name: Option<String>,
-    /// New description of the environment.
+    /// New description of the instance.
     #[arg(long, short = 'd', value_name = "DESCRIPTION")]
     description: Option<String>,
     // The new build: a field that the command sets, so no env var.
-    /// ID of the new build that the environment runs.
+    /// ID of the new build that the instance runs.
     #[arg(long, short = 'b', value_name = "BUILD_ID")]
     build_id: Option<String>,
-    /// Lock the environment, so that it can't be updated or deleted.
+    /// Lock the instance, so that it can't be updated or deleted.
     #[arg(long, conflicts_with = "no_locked")]
     locked: bool,
-    /// Unlock the environment.
+    /// Unlock the instance.
     #[arg(long)]
     no_locked: bool,
     #[command(flatten)]
@@ -515,11 +506,11 @@ pub(crate) struct Update {
 }
 
 impl Update {
-    /// Runs `fico decision platform environment update`.
+    /// Runs `fico decision platform instance update`.
     pub(crate) async fn run(self) -> Result<Value> {
         let Address {
             workspace,
-            environment_id,
+            instance_id,
         } = self.address;
         let params = InstanceUpdateParams {
             name: self.name,
@@ -530,23 +521,20 @@ impl Update {
         };
         message::in_progress(
             self.quiet.quiet,
-            &format!("Updating environment `{environment_id}`..."),
+            &format!("Updating instance `{instance_id}`..."),
         );
         let platform = configuration::platform(&self.profile, self.quiet.quiet).await?;
         configuration::ensure_workspace(&platform, &workspace.workspace_id, self.quiet.quiet)
             .await?;
         let result = platform
-            .update_instance(&workspace.workspace_id, &environment_id, params)
+            .update_instance(&workspace.workspace_id, &instance_id, params)
             .await
             .map_err(|error| {
-                commands::not_found(
-                    error,
-                    &format!("Environment `{environment_id}` was not found."),
-                )
+                commands::not_found(error, &format!("Instance `{instance_id}` was not found."))
             })?;
         message::success(
             self.quiet.quiet,
-            &format!("Updated environment `{environment_id}`."),
+            &format!("Updated instance `{instance_id}`."),
         );
         commands::json(result)
     }

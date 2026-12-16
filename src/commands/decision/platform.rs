@@ -10,8 +10,8 @@ pub(crate) mod account;
 pub(crate) mod build;
 pub(crate) mod data;
 pub(crate) mod ensemble;
-pub(crate) mod environment;
 pub(crate) mod input_set;
+pub(crate) mod instance;
 pub(crate) mod managed_input;
 pub(crate) mod run;
 pub(crate) mod scenario;
@@ -25,7 +25,7 @@ pub(crate) mod workspace;
 /// Interact with the FICO platform, which deploys and runs decision models.
 ///
 /// The FICO platform hosts workspaces: it builds their decision models, runs
-/// them in environments, and tests them against each other with
+/// them in instances, and tests them against each other with
 /// experiments.
 #[derive(Subcommand)]
 pub(crate) enum Platform {
@@ -40,9 +40,9 @@ pub(crate) enum Platform {
     #[command(subcommand)]
     Ensemble(ensemble::Ensemble),
     #[command(subcommand)]
-    Environment(environment::Environment),
-    #[command(subcommand)]
     InputSet(input_set::InputSet),
+    #[command(subcommand)]
+    Instance(instance::Instance),
     #[command(subcommand)]
     ManagedInput(managed_input::ManagedInput),
     #[command(subcommand)]
@@ -72,8 +72,8 @@ impl Platform {
             Platform::Build(command) => command.run().await,
             Platform::Data(command) => command.run().await,
             Platform::Ensemble(command) => command.run().await,
-            Platform::Environment(command) => command.run().await,
             Platform::InputSet(command) => command.run().await,
+            Platform::Instance(command) => command.run().await,
             Platform::ManagedInput(command) => command.run().await,
             Platform::Run(command) => command.run().await,
             Platform::Scenario(command) => command.run().await,

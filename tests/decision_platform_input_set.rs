@@ -143,12 +143,12 @@ async fn create_concatenates_the_inputs_inline_and_from_files() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn create_from_a_time_range_sends_the_environment_as_its_instance() {
+async fn create_from_a_time_range_sends_the_instance() {
     let args = [
         "create",
         "-w",
         "hare",
-        "--environment-id",
+        "--instance-id",
         "production",
         "--start-time",
         "2026-10-01T00:00:00Z",
@@ -157,7 +157,7 @@ async fn create_from_a_time_range_sends_the_environment_as_its_instance() {
     ];
     let env = [
         ("FICO_INPUT_SET_ID", "stale"),
-        ("FICO_ENVIRONMENT_ID", "stale"),
+        ("FICO_INSTANCE_ID", "stale"),
     ];
     let (run, requests) = against(
         vec![MockResponse::json(200, input_set("october"))],

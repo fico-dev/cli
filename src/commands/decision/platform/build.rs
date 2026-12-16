@@ -14,7 +14,7 @@ use crate::{Error, Result};
 ///
 /// A build is a snapshot of a workspace's code at a point in time: the
 /// binary that a push uploaded. Builds track the changes to the decision
-/// model; think of them as git tags for a workspace. An environment runs a
+/// model; think of them as git tags for a workspace. An instance runs a
 /// build.
 #[derive(Subcommand)]
 pub(crate) enum Build {
@@ -53,7 +53,7 @@ pub(crate) struct Address {
 /// Create a build from the workspace's latest pushed binary.
 ///
 /// The build keeps the binary that the workspace's last push uploaded, so
-/// that an environment can run it even after later pushes. Without
+/// that an instance can run it even after later pushes. Without
 /// `--build-id`, the ID is generated, and without `--name`, the name is the
 /// ID.
 ///
