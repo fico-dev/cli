@@ -281,7 +281,7 @@ dependency, and add a row here with the crate.
 | `rustix` (Unix, `termios`) | Puts the terminal's settings back after Ctrl-C at the hidden prompt, which leaves echo off otherwise. Already in the tree, through `terminal_size`; `tcsetattr` in-house would need `unsafe`. The tests also use `pty`, to answer questions in a pseudo-terminal. |
 | `jiff` 1 (`default-features = false`, `std`) | The UTC time in push's descriptions. It replaced `chrono`, which is unmaintained (RUSTSEC-2026-0543). `chrono` stays in the tree through the SDK's `rmcp` and `schemars`, so `deny.toml` ignores that advisory until `rmcp` makes it optional (modelcontextprotocol/rust-sdk#1474). |
 | `tar` 0.4.46 (`default-features = false`) and `flate2` 1 | `decision init` unpacks its example from a tar.gz, and the tests build the tar.gz files that the mock server serves as multi-file run input and output. Both are already in the tree, through the SDK. |
-| `shell-words` 1 | Quotes the paths in the commands that `decision init` lists in its summary, so they can be pasted into a shell. Already in the tree, through `dialoguer`. |
+| `shell-words` 1 | Quotes the paths in the commands that `decision init` lists, so they can be pasted into a shell. Already in the tree, through `dialoguer`. |
 
 Written in-house: the browser opener (`open`, `xdg-open`, `explorer.exe`) and
 the tests' mock server.

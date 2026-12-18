@@ -15,18 +15,15 @@ use fico_sdk::decision::manifest::{self, ManifestInitParams, ManifestValidatePar
 use fico_sdk::decision::platform::{
     Platform, RunCreateParams as PlatformRunParams, WorkspacePushParams,
 };
-use fico_sdk::decision::{
-    ContentFormat, LocalWorkspace, LocalWorkspaceRef, ManifestType, PollingOptions,
-};
+use fico_sdk::decision::{ContentFormat, LocalWorkspaceRef, ManifestType, PollingOptions};
 use flate2::read::MultiGzDecoder;
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::local::{run as local_run, workspace as local_workspace};
 use super::platform::run as platform_run;
 use super::platform::workspace::{PushFlow, Terminal};
 use crate::commands::configuration::{self, CreateParams};
-use crate::commands::{self};
 use crate::message;
 use crate::options;
 use crate::{Error, Result};
@@ -51,9 +48,10 @@ const DOWNLOAD_READ_TIMEOUT: Duration = Duration::from_secs(60);
 ///
 /// It asks every question, so it needs a terminal: without one, it fails.
 /// Each step after the workspace's asks first: declining one ends the
-/// tutorial there, and a step that fails ends it with exit 1, after listing
-/// the commands that ran. At the end, it prints a summary on stdout: the
-/// workspace, what the other steps created, and the commands of the steps.
+/// tutorial there, and a step that fails, or a run that fails, ends it with
+/// exit 1, after listing the commands that ran. A failed run shows the end
+/// of its logs first. The tutorial writes only to the terminal: it prints
+/// nothing on stdout.
 #[derive(Args)]
 #[command(
     args = [options::debug()],
@@ -83,13 +81,13 @@ impl Init {
                 false,
                 "You can run `fico decision init` at any time to get started.",
             );
-            return Ok(commands::declined());
+            return Ok(Value::Null);
         }
-        let workspace = match ask_template().await? {
+        match ask_template().await? {
             Template::Example(example) => {
                 let question = "Where would you like to create the workspace?";
                 let destination = ask_destination(question).await?;
-                create_from_example(&mut tutorial, example, &destination).await?
+                create_from_example(&mut tutorial, example, &destination).await?;
             }
             Template::Existing => {
                 let manifest_type = ask_type().await?;
@@ -99,13 +97,11 @@ impl Init {
                 let created =
                     create_from_existing(&mut tutorial, manifest_type, content_format, &dir)
                         .await?;
-                match created {
-                    Some(workspace) => workspace,
-                    None => return Ok(commands::declined()),
+                if !created {
+                    return Ok(Value::Null);
                 }
             }
-        };
-        tutorial.workspace = Some(workspace);
+        }
         match steps(&mut tutorial).await {
             Ok(true) => {
                 message::message(
@@ -115,12 +111,12 @@ impl Init {
                      commands of each step:",
                 );
                 tutorial.list();
-                tutorial.end()
+                Ok(Tutorial::end())
             }
             Ok(false) => {
                 message::info(false, "Here are the commands that ran so far:");
                 tutorial.list();
-                tutorial.end()
+                Ok(Tutorial::end())
             }
             Err(Error::Interrupted) => Err(Error::Interrupted),
             Err(error) => {
@@ -137,34 +133,20 @@ impl Init {
     }
 }
 
-/// What the tutorial did: the result of each step, and the commands that
-/// do what the steps did, which the summary lists.
-#[derive(Debug, Default, Serialize)]
+/// What the tutorial did: the workspace's directory, and the commands that
+/// do what the steps did, which it lists at the end.
+#[derive(Debug, Default)]
 struct Tutorial {
     /// The directory of the workspace of step 6, as the user gave it, so
     /// that the commands work from the current directory, which the CLI
-    /// never changes. Not in the summary, whose `workspace` has its
-    /// absolute path.
-    #[serde(skip)]
+    /// never changes.
     src: PathBuf,
-    /// The workspace of step 6.
-    workspace: Option<LocalWorkspace>,
-    /// The local run of step 7.
-    local_run: Option<Value>,
-    /// The platform workspace of step 10.
-    platform_workspace: Option<Value>,
-    /// The build of step 11.
-    build: Option<Value>,
-    /// The instance of step 11.
-    instance: Option<Value>,
-    /// The platform run of step 12.
-    platform_run: Option<Value>,
     /// The commands that do what the steps did, in order.
     commands: Vec<Step>,
 }
 
 /// A command that does what a step did.
-#[derive(Debug, Serialize)]
+#[derive(Debug)]
 struct Step {
     /// What the command does, e.g. "Register the workspace".
     explanation: String,
@@ -191,11 +173,11 @@ impl Tutorial {
     }
 
     /// The end of the tutorial: an empty line and ✨ "Happy optimizing!" on
-    /// stderr, then the summary, for stdout.
-    fn end(self) -> Result<Value> {
+    /// stderr. The result is `null`, so stdout gets nothing.
+    fn end() -> Value {
         eprintln!();
         message::message(false, "✨", "Happy optimizing!");
-        commands::json(self)
+        Value::Null
     }
 }
 
@@ -285,7 +267,7 @@ fn expand_home(path: PathBuf, home: Option<PathBuf>) -> PathBuf {
     }
 }
 
-/// `path` quoted for a POSIX shell, for the commands the summary lists.
+/// `path` quoted for a POSIX shell, for the commands the tutorial lists.
 fn quote(path: &Path) -> String {
     shell_words::quote(&path.to_string_lossy()).into_owned()
 }
@@ -297,7 +279,7 @@ async fn create_from_example(
     tutorial: &mut Tutorial,
     example: &'static str,
     destination: &Path,
-) -> Result<LocalWorkspace> {
+) -> Result<()> {
     message::in_progress(false, &format!("Downloading example `{example}`..."));
     let tarball = download().await?;
     let dir = claim_dir(destination, example)?;
@@ -329,7 +311,7 @@ async fn create_from_example(
             quote(&dir)
         ),
     );
-    Ok(workspace)
+    Ok(())
 }
 
 /// Downloads the tarball of the examples repository, without a token.
@@ -522,13 +504,13 @@ async fn add_manifest(dir: &Path) -> Result<()> {
 
 /// Step 6, for existing code: writes the `workspace.yaml` of the model in
 /// `dir`, after asking before it replaces one, and registers the directory.
-/// `None` when the user does not replace it.
+/// `false` when the user does not replace it.
 async fn create_from_existing(
     tutorial: &mut Tutorial,
     manifest_type: ManifestType,
     content_format: ContentFormat,
     dir: &Path,
-) -> Result<Option<LocalWorkspace>> {
+) -> Result<bool> {
     if !dir.is_dir() {
         return Err(Error::Failed(format!(
             "`{}` is not a directory.",
@@ -542,7 +524,7 @@ async fn create_from_existing(
         if !message::confirmation(&question, false).await? {
             let text = format!("Did not replace `{}`.", manifest.display());
             message::info(false, &text);
-            return Ok(None);
+            return Ok(false);
         }
     }
     let params = ManifestInitParams {
@@ -590,7 +572,7 @@ async fn create_from_existing(
             quote(dir)
         ),
     );
-    Ok(Some(workspace))
+    Ok(true)
 }
 
 /// Steps 7 to 14, from the workspace of step 6, each after its question:
@@ -690,7 +672,7 @@ async fn local_run_step(
         let answer = message::text(&question, "").await?;
         let command = answer.trim();
         if !command.is_empty() {
-            message::in_progress(false, &format!("Building the workspace: `{command}`..."));
+            message::in_progress(false, &format!("Building the workspace: `{command}`"));
             build(&tutorial.src, command).await?;
             message::success(false, "Built the workspace.");
             let explanation = format!("Build the workspace, in {src}");
@@ -702,7 +684,7 @@ async fn local_run_step(
         "fico decision local run create --src {src} --input {}",
         quote(&path)
     );
-    message::in_progress(false, &format!("Starting a local run: `{command}`..."));
+    message::in_progress(false, &format!("Starting a local run: `{command}`"));
     let input = options::run_input(Some(path), false)?;
     let params = LocalRunParams {
         input_file: input.input_file,
@@ -721,8 +703,8 @@ async fn local_run_step(
 }
 
 /// Runs the build `command` that the user typed in `src`, through the
-/// system's shell, with its output on stderr, since stdout is the
-/// summary's. Ctrl-C, which drops it, stops it.
+/// system's shell, with its output on stderr, since the tutorial prints
+/// nothing on stdout. Ctrl-C, which drops it, stops it.
 ///
 /// # Errors
 ///
@@ -760,6 +742,10 @@ async fn build(src: &Path, command: &str) -> Result<()> {
 
 /// Step 8: waits for the local run `run_id` and gets its result. `false`
 /// when the user declined the step.
+///
+/// # Errors
+///
+/// A failure when the run did not succeed, after the end of its logs.
 async fn local_result_step(
     tutorial: &mut Tutorial,
     local: &Local,
@@ -780,14 +766,25 @@ async fn local_result_step(
     }
     message::in_progress(
         false,
-        &format!("Getting the result of the local run: `{command}`..."),
+        &format!("Getting the result of the local run: `{command}`"),
     );
     let polling = Some(PollingOptions::default());
     let result = local_run::get_flow(local, workspace, run_id, polling, None, false, false).await?;
-    let result = without_assets(result);
-    show(&result);
-    tutorial.local_run = Some(result);
     tutorial.record("Get the result of the local run", command);
+    if let Some(status) = unsuccessful(&result) {
+        // Best effort: the error below names the command that gets them.
+        let logs = local.get_run_logs(workspace, run_id, Default::default());
+        if let Ok(logs) = logs.await {
+            show_logs(&logs.log);
+        }
+        return Err(Error::Failed(format!(
+            "Local run `{run_id}` ended with status `{status}`. Get its logs with `fico decision \
+             local run logs --src {} --run-id {}`.",
+            quote(&tutorial.src),
+            word(run_id)
+        )));
+    }
+    show(&without_assets(result));
     Ok(true)
 }
 
@@ -818,7 +815,7 @@ async fn configuration_step(tutorial: &mut Tutorial) -> Result<bool> {
     message::in_progress(
         false,
         &format!(
-            "Configuring the FICO CLI: `fico configuration create --profile {}`...",
+            "Configuring the FICO CLI: `fico configuration create --profile {}`",
             word(&profile)
         ),
     );
@@ -891,7 +888,7 @@ async fn sync_step(
             false,
             &format!(
                 "Syncing the local workspace with the platform: `fico decision local workspace \
-                 sync --src {src} --platform-workspace-id {}`...",
+                 sync --src {src} --platform-workspace-id {}`",
                 word(id)
             ),
         ),
@@ -925,7 +922,6 @@ async fn sync_step(
             &format!("You can see the synced runs in the console at `{url}`."),
         );
     }
-    tutorial.platform_workspace = Some(json!({ "workspace_id": id }));
     Ok(Some((platform, id)))
 }
 
@@ -952,7 +948,7 @@ async fn push_step(
     }
     message::in_progress(
         false,
-        &format!("Pushing the workspace to the platform: `{command}`..."),
+        &format!("Pushing the workspace to the platform: `{command}`"),
     );
     let flow = PushFlow {
         workspace_id: workspace_id.to_owned(),
@@ -966,15 +962,10 @@ async fn push_step(
         link: None,
         quiet: false,
     };
-    let mut instance_id = None;
-    if let Some(pushed) = flow.run(platform.clone(), &mut Terminal).await? {
-        instance_id = pushed
-            .instance
-            .as_ref()
-            .map(|instance| instance.instance_id.clone());
-        tutorial.build = Some(commands::json(pushed.build)?);
-        tutorial.instance = pushed.instance.map(commands::json).transpose()?;
-    }
+    let pushed = flow.run(platform.clone(), &mut Terminal).await?;
+    let instance_id = pushed
+        .and_then(|pushed| pushed.instance)
+        .map(|instance| instance.instance_id);
     tutorial.record("Push the workspace to the platform", command);
     Ok(Some(instance_id))
 }
@@ -1012,7 +1003,7 @@ async fn platform_run_step(
     }
     message::in_progress(
         false,
-        &format!("Starting a run on the platform: `{command}`..."),
+        &format!("Starting a run on the platform: `{command}`"),
     );
     let input = options::run_input(Some(path), false)?;
     let params = PlatformRunParams {
@@ -1029,6 +1020,11 @@ async fn platform_run_step(
 /// Step 13: waits for the platform run `run_id` and gets its result, then
 /// prints its console link, when the SDK has one. `false` when the user
 /// declined the step.
+///
+/// # Errors
+///
+/// A failure when the run did not succeed, after the end of its logs and
+/// its console link.
 async fn platform_result_step(
     tutorial: &mut Tutorial,
     platform: &Platform,
@@ -1049,22 +1045,66 @@ async fn platform_result_step(
     }
     message::in_progress(
         false,
-        &format!("Getting the result of the platform run: `{command}`..."),
+        &format!("Getting the result of the platform run: `{command}`"),
     );
     let polling = Some(PollingOptions::default());
     let result =
         platform_run::result(platform, workspace_id, run_id, polling, None, false, false).await?;
-    let result = without_assets(result);
-    show(&result);
+    tutorial.record("Get the result of the platform run", command);
+    let failed = unsuccessful(&result).map(str::to_owned);
+    match &failed {
+        Some(_) => {
+            // Best effort: the error below names the command that gets them.
+            let logs = platform.get_run_logs(workspace_id, run_id, Default::default());
+            if let Ok(logs) = logs.await {
+                show_logs(&logs.log);
+            }
+        }
+        None => show(&without_assets(result)),
+    }
     if let Some(url) = platform.run_console_url(workspace_id, run_id) {
         message::info(
             false,
             &format!("You can see the run in the console at `{url}`."),
         );
     }
-    tutorial.platform_run = Some(result);
-    tutorial.record("Get the result of the platform run", command);
+    if let Some(status) = failed {
+        return Err(Error::Failed(format!(
+            "Run `{run_id}` ended with status `{status}`. Get its logs with `fico decision \
+             platform run logs --workspace-id {} --run-id {}`.",
+            word(workspace_id),
+            word(run_id)
+        )));
+    }
     Ok(true)
+}
+
+/// The status of the run `result` when it did not succeed: `failed` or
+/// `canceled`.
+fn unsuccessful(result: &Value) -> Option<&str> {
+    match result
+        .pointer("/metadata/status_v2")
+        .and_then(Value::as_str)
+    {
+        Some(status @ ("failed" | "canceled")) => Some(status),
+        _ => None,
+    }
+}
+
+/// The most lines of a failed run's logs that the tutorial shows.
+const LOGS_TAIL: usize = 20;
+
+/// Prints the last [`LOGS_TAIL`] lines of a run's `log`, as the run wrote
+/// them, under a 💡 line. Nothing for empty logs.
+fn show_logs(log: &str) {
+    let lines: Vec<&str> = log.lines().collect();
+    if lines.iter().all(|line| line.trim().is_empty()) {
+        return;
+    }
+    message::info(false, "The run's logs end with:");
+    for line in &lines[lines.len().saturating_sub(LOGS_TAIL)..] {
+        message::raw(false, &format!("    {line}"));
+    }
 }
 
 /// `result` without `output.assets`. The tutorial does this itself, since
@@ -1077,15 +1117,15 @@ fn without_assets(mut result: Value) -> Value {
     result
 }
 
-/// Prints a run's `result` on stderr, as pretty JSON: stdout gets only the
-/// summary.
+/// Prints a run's `result` on stderr, as pretty JSON, since the tutorial
+/// prints nothing on stdout.
 fn show(result: &Value) {
     if let Ok(text) = serde_json::to_string_pretty(result) {
         message::raw(false, &text);
     }
 }
 
-/// `text` quoted for a POSIX shell, for the commands the summary lists.
+/// `text` quoted for a POSIX shell, for the commands the tutorial lists.
 fn word(text: &str) -> String {
     shell_words::quote(text).into_owned()
 }
